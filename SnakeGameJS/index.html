@@ -4,14 +4,63 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Snake Game</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="assets/styles/main.css" />
   </head>
   <body>
-    <div id="gameContainer">
-      <canvas id="gameBoard" width="500" height="500"></canvas>
-      <div id="scoreText">0</div>
-      <button id="resetBtn">Reset</button>
-    </div>
-    <script src="script.js"></script>
+    <main id="gameContainer">
+      <section class="panel intro" aria-labelledby="gameTitle">
+        <div class="game-mark" aria-hidden="true">▦</div>
+        <h1 id="gameTitle">SnakeGame<span>JS</span></h1>
+        <div id="startScreen">
+          <label for="difficulty">Difficulty</label>
+          <select id="difficulty">
+            <option value="veryEasy">Very easy</option>
+            <option value="easy">Easy</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Hard</option>
+            <option value="veryHard">Very hard</option>
+          </select>
+          <label for="map">Map</label>
+          <select id="map">
+            <option value="classic" selected>Classic (20 × 20)</option>
+            <option value="compact">Compact (16 × 16)</option>
+            <option value="pillars">Pillars (24 × 24)</option>
+          </select>
+          <button id="startBtn" class="primary"><span aria-hidden="true">▶</span> Play</button>
+        </div>
+        <button id="menuBtn" hidden>Back to menu</button>
+        <p class="controls">Move with arrow keys or WASD.</p>
+      </section>
+      <div class="panel board-preview" aria-hidden="true">
+        <div class="board-surface">
+          <canvas id="previewBoard" width="250" height="250"></canvas>
+        </div>
+      </div>
+      <div id="playScreen" hidden>
+        <div class="panel active-board">
+          <div class="board-surface canvas-frame">
+            <canvas id="gameBoard" width="500" height="500" aria-label="Snake game board"></canvas>
+          </div>
+        </div>
+        <button id="resetBtn"><span aria-hidden="true">↻</span> Reset</button>
+      </div>
+      <section class="panel stats" aria-label="Game scores">
+        <dl>
+          <div>
+            <dt><span aria-hidden="true">♛</span> High score</dt>
+            <dd id="highScoreText">0</dd>
+          </div>
+          <div>
+            <dt><span aria-hidden="true">★</span> Score</dt>
+            <dd id="scoreText">0</dd>
+          </div>
+          <div>
+            <dt><span aria-hidden="true">◆</span> Level</dt>
+            <dd id="levelText">1</dd>
+          </div>
+        </dl>
+      </section>
+    </main>
+    <script type="module" src="src/main.js"></script>
   </body>
 </html>

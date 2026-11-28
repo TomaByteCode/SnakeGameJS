@@ -1,17 +1,19 @@
-import { difficulties, maps, unitSize } from "./config.js";
+import { applesPerLevel, difficulties, maps, unitSize } from "./config.js";
 import { createSnake, moveSnake } from "../entities/snake.js";
 import { createFood } from "../entities/food.js";
 import { changeDirection } from "../systems/controls.js";
 import { ateFood, hitObstacle, hitWallOrSelf } from "../systems/collisions.js";
 import { clearBoard, drawFood, drawObstacles, drawSnake, displayGameOver } from "../systems/rendering.js";
 import { updateScore, loadHighScore, saveHighScore } from "../systems/scoring.js";
+import { playAppleSound } from "../systems/sound.js";
 
-export function createGame(gameBoard, scoreText, resetBtn, highScoreText, levelText) {
+export function createGame(gameBoard, scoreText, resetBtn, highScoreText, levelText, onScoreChange = () => {}, onApple = () => {}) {
   const ctx = gameBoard.getContext("2d");
   let boardSize = gameBoard.width;
   let delay = difficulties.normal;
   let obstacles = [];
   let running = false;
+  let paused = false;
   let velocity = { x: unitSize, y: 0 };
   let directionChanged = false;
   let snake = createSnake();
@@ -26,6 +28,7 @@ export function createGame(gameBoard, scoreText, resetBtn, highScoreText, levelT
     running = true;
     updateScore(scoreText, score);
     updateScore(levelText, level);
+    onScoreChange(score);
     food = createFood(boardSize, snake, obstacles);
     render();
     nextTick();
@@ -47,9 +50,12 @@ export function createGame(gameBoard, scoreText, resetBtn, highScoreText, levelT
       moveSnake(snake, velocity);
       directionChanged = false;
       if (ateFood(snake[0], food)) {
+        playAppleSound();
         score += 1;
+        onApple();
         updateScore(scoreText, score);
-        const newLevel = Math.floor(score / 5) + 1;
+        onScoreChange(score);
+        const newLevel = Math.floor(score / applesPerLevel) + 1;
         if (newLevel !== level) {
           level = newLevel;
           updateScore(levelText, level);
@@ -79,6 +85,15 @@ export function createGame(gameBoard, scoreText, resetBtn, highScoreText, levelT
   function stop() {
     clearTimeout(timer);
     running = false;
+    paused = false;
+  }
+
+  function togglePause() {
+    if (!running) return false;
+    paused = !paused;
+    if (paused) clearTimeout(timer);
+    else nextTick();
+    return paused;
   }
 
   function reset() {
@@ -102,16 +117,20 @@ export function createGame(gameBoard, scoreText, resetBtn, highScoreText, levelT
     reset();
   }
 
-  window.addEventListener("keydown", (event) => {
-    if (!running) return;
-    if (event.key?.startsWith("Arrow")) event.preventDefault();
-    if (directionChanged) return;
-    const nextVelocity = changeDirection(event, velocity);
+  function turn(keyCode) {
+    if (!running || paused || directionChanged) return;
+    const nextVelocity = changeDirection({ keyCode }, velocity);
     if (nextVelocity.x !== velocity.x || nextVelocity.y !== velocity.y) {
       velocity = nextVelocity;
       directionChanged = true;
     }
+  }
+
+  window.addEventListener("keydown", (event) => {
+    if (!running || paused) return;
+    if (event.key?.startsWith("Arrow")) event.preventDefault();
+    turn(event.keyCode);
   });
   resetBtn.addEventListener("click", reset);
-  return { start: startWithSettings, stop };
+  return { start: startWithSettings, stop, togglePause, turn };
 }

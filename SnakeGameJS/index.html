@@ -27,9 +27,15 @@
             <option value="pillars">Pillars (24 × 24)</option>
           </select>
           <button id="startBtn" class="primary"><span aria-hidden="true">▶</span> Play</button>
+          <button id="shopBtn">Shop</button>
         </div>
         <button id="menuBtn" hidden>Back to menu</button>
-        <p class="controls">Move with arrow keys or WASD.</p>
+        <p class="controls">Move with arrow keys, WASD, or the on-screen arrows.</p>
+        <p class="wallet">Coins <strong id="coinText">0</strong></p>
+        <details class="rules">
+          <summary>How to play</summary>
+          <p>Eat apples to grow. Avoid walls, obstacles, and your tail. Every five apples advances a level.</p>
+        </details>
       </section>
       <div class="panel board-preview" aria-hidden="true">
         <div class="board-surface">
@@ -41,8 +47,15 @@
           <div class="board-surface canvas-frame">
             <canvas id="gameBoard" width="500" height="500" aria-label="Snake game board"></canvas>
           </div>
+          <div class="mobile-controls" role="group" aria-label="Direction controls">
+            <button data-direction="38" class="direction-up" aria-label="Move up">↑</button>
+            <button data-direction="37" class="direction-left" aria-label="Move left">←</button>
+            <button data-direction="40" class="direction-down" aria-label="Move down">↓</button>
+            <button data-direction="39" class="direction-right" aria-label="Move right">→</button>
+          </div>
         </div>
         <button id="resetBtn"><span aria-hidden="true">↻</span> Reset</button>
+        <button id="pauseBtn" aria-pressed="false">Pause</button>
       </div>
       <section class="panel stats" aria-label="Game scores">
         <dl>
@@ -59,8 +72,19 @@
             <dd id="levelText">1</dd>
           </div>
         </dl>
+        <div class="level-progress">
+          <label for="levelProgress">Next level</label>
+          <span id="levelProgressText">0 / 5 apples</span>
+          <progress id="levelProgress" max="5" value="0"></progress>
+        </div>
       </section>
     </main>
+    <dialog id="shopDialog" aria-labelledby="shopTitle">
+      <h2 id="shopTitle">Board themes</h2>
+      <p id="shopStatus" role="status"></p>
+      <div id="shopItems"></div>
+      <button id="closeShopBtn">Close</button>
+    </dialog>
     <script type="module" src="src/main.js"></script>
   </body>
 </html>

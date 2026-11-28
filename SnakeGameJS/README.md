@@ -1,8 +1,8 @@
 # Snake Game
 
-A small canvas-based Snake game. Use the arrow keys or W, A, S and D to move, eat food to grow, and avoid the walls and your tail. Click Reset to start again.
+A small canvas Snake game. Use the arrow keys or W, A, S and D to move. Eat apples to grow and avoid the walls, your tail, and obstacles.
 
-Click Start on the opening screen to begin. Your high score is saved in this browser using localStorage, when browser storage is available.
+Choose one of five speeds and one of three maps before you start. Every five apples advances a level and makes the snake faster. Your high score is saved in this browser.
 
 ## Run locally
 
@@ -17,10 +17,10 @@ Open http://localhost:8000 in your browser. A server is needed because the game 
 ## Project structure
 
 - `index.html` sets up the canvas, score and reset button.
-- `assets/styles/main.css` contains the existing styling.
+- `assets/styles/main.css` contains the game styles.
 - `src/main.js` connects the page to the game.
-- `src/core/config.js` holds shared colors and the grid size; `src/core/game.js` coordinates the game loop and state.
-- `src/entities/` creates and moves the snake and creates food.
-- `src/systems/` contains controls, collision checks, canvas rendering and score display.
+- `src/core/` contains configuration and the game loop.
+- `src/entities/` contains the snake and food.
+- `src/systems/` contains controls, collisions, rendering and scoring.
 
-The modules keep each responsibility separate while the game loop controls their order. Reset also clears the pending timer so repeated resets do not start multiple loops.
+The shop, coins, and unlockable skins are planned for later.

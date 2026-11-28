@@ -1,40 +1,37 @@
 # SnakeGameJS
-Snake game with different levels, a shop, unlockable skins and high scores. 99% coded without AI.
 
+A classic Snake game built with vanilla JavaScript modules, HTML, and CSS.
 
-# Snake Game 🐍
-
-A classic Snake game with different levels, a shop, unlockable skins and high scores.
-
-**99% coded without AI.**
+**[Play SnakeGameJS on GitHub Pages](https://tomabytecode.github.io/SnakeGameJS/)**
 
 ## Features
 
-- Classic Snake gameplay
-- Different levels
-- In-game shop
-- Unlockable skins
-- Coin system
-- High scores
-- Increasing difficulty
+- Five speed settings
+- Three maps, including a map with obstacles
+- A new level every five apples, with the snake getting faster
+- High score saved in your browser
+- Retro glass-style interface
+- Arrow key and WASD controls
 
-## How to play
+## Play
 
-- Use the arrow keys to move.
-- Eat food to grow your snake.
-- Avoid walls and your own tail.
-- Complete levels and collect coins.
-- Spend coins on new skins.
-- Try to beat your high score.
+Choose a difficulty and map, then select **Play**. Eat apples to grow and avoid the walls, your tail, and map obstacles. Use **Reset** to restart or **Back to menu** to change settings.
 
-## How to run
+## Run locally
 
-coming soon.
+JavaScript modules need a local web server. From the `SnakeGameJS` folder, run:
 
-## Project status
+```sh
+python3 -m http.server 8000
+```
 
-🚧 Currently in development.
+Then open http://localhost:8000.
 
-## About
+## Project structure
 
-A personal project to improve my programming skills and learn more about game development.
+- `src/core/` contains game setup, configuration, and the game loop.
+- `src/entities/` contains the snake and food.
+- `src/systems/` contains controls, collisions, rendering, and scoring.
+- `assets/styles/` contains the interface styles.
+
+The shop, coins, and unlockable skins are planned for later.

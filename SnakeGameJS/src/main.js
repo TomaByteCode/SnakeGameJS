@@ -1,11 +1,16 @@
 import { createGame } from "./core/game.js";
 import { clearBoard, drawFood, drawObstacles, drawSnake } from "./systems/rendering.js";
-import { maps, unitSize } from "./core/config.js";
+import { applesPerLevel, maps, unitSize } from "./core/config.js";
+import { createEconomy } from "./systems/economy.js";
+import { setupShop } from "./systems/shop.js";
 
 const gameBoard = document.querySelector("#gameBoard");
 const scoreText = document.querySelector("#scoreText");
 const levelText = document.querySelector("#levelText");
+const levelProgressText = document.querySelector("#levelProgressText");
+const levelProgress = document.querySelector("#levelProgress");
 const resetBtn = document.querySelector("#resetBtn");
+const pauseBtn = document.querySelector("#pauseBtn");
 const highScoreText = document.querySelector("#highScoreText");
 const startBtn = document.querySelector("#startBtn");
 const menuBtn = document.querySelector("#menuBtn");
@@ -42,18 +47,56 @@ function updatePreview() {
 mapSelect.addEventListener("change", updatePreview);
 updatePreview();
 
-const game = createGame(gameBoard, scoreText, resetBtn, highScoreText, levelText);
+function updateLevelProgress(score) {
+  const apples = score % applesPerLevel;
+  levelProgressText.textContent = `${apples} / ${applesPerLevel} apples`;
+  levelProgress.max = applesPerLevel;
+  levelProgress.value = apples;
+}
+
+updateLevelProgress(0);
+const economy = createEconomy();
+const refreshShop = setupShop(economy);
+const game = createGame(gameBoard, scoreText, resetBtn, highScoreText, levelText, updateLevelProgress, () => {
+  economy.earnCoin();
+  refreshShop();
+});
+
+document.querySelectorAll("[data-direction]").forEach((button) => {
+  button.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    game.turn(Number(button.dataset.direction));
+  });
+  // Keyboard activation also works for the on-screen buttons.
+  button.addEventListener("click", (event) => {
+    if (event.detail === 0) game.turn(Number(button.dataset.direction));
+  });
+});
+
+function resetPauseButton() {
+  pauseBtn.textContent = "Pause";
+  pauseBtn.setAttribute("aria-pressed", "false");
+}
+
+pauseBtn.addEventListener("click", () => {
+  const paused = game.togglePause();
+  pauseBtn.textContent = paused ? "Resume" : "Pause";
+  pauseBtn.setAttribute("aria-pressed", String(paused));
+});
+resetBtn.addEventListener("click", resetPauseButton);
 
 startBtn.addEventListener("click", () => {
   startScreen.hidden = true;
   playScreen.hidden = false;
   menuBtn.hidden = false;
+  resetPauseButton();
   game.start(difficultySelect.value, mapSelect.value);
   resetBtn.focus();
 });
 
 menuBtn.addEventListener("click", () => {
   game.stop();
+  resetPauseButton();
   playScreen.hidden = true;
   menuBtn.hidden = true;
   startScreen.hidden = false;

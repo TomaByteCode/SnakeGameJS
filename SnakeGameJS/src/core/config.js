@@ -3,6 +3,7 @@ export const snakeHeadColor = "#e4b9f5";
 export const snakeBorder = "#8f6aab";
 export const foodColor = "#ff437c";
 export const unitSize = 25;
+export const applesPerLevel = 5;
 
 // Milliseconds between moves. Lower values make the snake faster.
 export const difficulties = {

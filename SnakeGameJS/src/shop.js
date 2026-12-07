@@ -1,18 +1,50 @@
-function renderShop(){
-  $("#shopCoins").textContent=data.coins;
-  $("#shopStatus").textContent = storageOk ? "1 apple = 1 coin. ⭐ = 5 coins." : "Storage unavailable — progress resets when you close the page.";
-  const build=(list,owned,selKey,el)=>{
-    el.replaceChildren();
-    for(const it of list){
-      const card=document.createElement("div"); card.className="item";
-      const sw=document.createElement("div"); sw.className="swatch";
-      sw.style.background = it.rainbow ? "linear-gradient(90deg,red,orange,yellow,lime,cyan,violet)" : it.body ? `linear-gradient(90deg,${it.body},${it.head})` : `repeating-linear-gradient(45deg,${it.a} 0 10px,${it.b} 10px 20px)`;
-      const h=document.createElement("h4"); h.textContent=it.name;
-      const b=document.createElement("button"); const own=data[owned].includes(it.id), sel=data[selKey]===it.id;
-      b.textContent = sel?"Selected":own?"Use":`Buy · ${it.price} 🪙`; b.disabled = sel || (!own && data.coins<it.price);
-      b.onclick=()=>{ if(!own){ data.coins-=it.price; data[owned].push(it.id); sfx.gold(); toast("Bought "+it.name+"!"); } data[selKey]=it.id; persist(); renderShop(); updateUI(); S&&!S.running?draw():drawPreview(); };
-      card.append(sw,h,b); el.append(card);
-    }
-  };
-  build(SKINS,"skins","skin",$("#skinItems")); build(THEMES,"themes","theme",$("#themeItems"));
+"use strict";
+// The shop: buy and pick snake skins and board themes with coins.
+
+function renderShop() {
+  $("#shopCoins").textContent = data.coins;
+  $("#shopStatus").textContent = storageOk
+    ? "1 food = 1 coin · ⭐ golden apple = 5 coins"
+    : "Browser storage is off, so progress resets when you close the page.";
+  shopGrid(SKINS, "skins", "skin", $("#skinItems"), (s) =>
+    s.rainbow
+      ? "linear-gradient(90deg,#f55,#fb5,#ff5,#5f5,#5ff,#a5f)"
+      : `linear-gradient(90deg,${s.custom ? data.custom.body : s.body},${s.custom ? data.custom.head : s.head})`,
+  );
+  shopGrid(THEMES, "themes", "theme", $("#themeItems"), (t) =>
+    `repeating-conic-gradient(${t.a} 0 25%, ${t.b} 0 50%) 0 0 / 16px 16px`,
+  );
+}
+
+function shopGrid(list, ownedKey, selectedKey, el, background) {
+  el.replaceChildren();
+  for (const item of list) {
+    const owned = data[ownedKey].includes(item.id);
+    const selected = data[selectedKey] === item.id;
+    const card = document.createElement("div");
+    card.className = "item" + (selected ? " sel" : "");
+    const swatch = document.createElement("div");
+    swatch.className = "swatch";
+    swatch.style.background = background(item);
+    const title = document.createElement("h4");
+    title.textContent = item.name;
+    const button = document.createElement("button");
+    button.textContent = selected ? "Using" : owned ? "Use" : `${item.price} 🪙`;
+    button.disabled = selected || (!owned && data.coins < item.price);
+    if (!owned) button.className = "primary";
+    button.addEventListener("click", () => {
+      if (!owned) {
+        if (data.coins < item.price) return;
+        data.coins -= item.price;
+        data[ownedKey].push(item.id);
+        sfx.gold();
+        toast(`Unlocked ${item.name}!`);
+      }
+      data[selectedKey] = item.id;
+      persist();
+      refreshAll();
+    });
+    card.append(swatch, title, button);
+    el.append(card);
+  }
 }

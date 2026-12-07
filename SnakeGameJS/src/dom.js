@@ -1,5 +1,28 @@
-const $ = s => document.querySelector(s);
-const cv = $("#board"), ctx = cv.getContext("2d");
-const ui = { score:$("#scoreText"), high:$("#highText"), level:$("#levelText"), combo:$("#comboText"), len:$("#lenText"),
-  prog:$("#progress"), progText:$("#progText"), power:$("#powerText"), coins:$("#coinText"), ov:$("#overlay"), ovT:$("#ovTitle"), ovP:$("#ovText") };
-function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("show"),1800); }
+"use strict";
+// Page helpers: element lookup, pop-up messages and phone vibration.
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => [...document.querySelectorAll(sel)];
+const cv = $("#board");
+const ctx = cv.getContext("2d");
+
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+function buzz(pattern) {
+  if (!data.custom.vibrate || !navigator.vibrate) return;
+  try {
+    navigator.vibrate(pattern);
+  } catch {
+    // Vibration is optional.
+  }
+}
+
+function esc(text) {
+  return String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}

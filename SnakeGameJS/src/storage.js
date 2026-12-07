@@ -1,17 +1,81 @@
-const KEY = "snakeGameSave";
+"use strict";
+// Saves coins, unlocks, high scores and customization in the browser.
+
+const SAVE_KEY = "snakeGameSave";
 let storageOk = true;
-const save0 = { coins:0, skins:["lilac"], themes:["classic"], skin:"lilac", theme:"classic", high:{}, ach:[], muted:false };
-function load() {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY)) || {};
-    const oldWallet = JSON.parse(localStorage.getItem("snakeGameWallet") || "null"); // migrate old version
-    const oldHigh = Number(localStorage.getItem("snakeGameHighScore")) || 0;
-    const d = {...save0, ...s};
-    if (!s.coins && oldWallet?.coins) { d.coins = oldWallet.coins; d.themes = [...new Set(["classic",...(oldWallet.owned||[])])]; }
-    if (oldHigh && !d.high.any) d.high.any = oldHigh;
-    if (!Number.isSafeInteger(d.coins) || d.coins < 0) d.coins = 0;
-    return d;
-  } catch { storageOk = false; return structuredClone(save0); }
+
+const DEFAULT_CUSTOM = {
+  name: "Sneky",
+  view: "2d",
+  pitch: 55,
+  yaw: 0,
+  orbit: false,
+  body: "#5ee7b0",
+  head: "#c9ffe9",
+  pattern: "solid",
+  eyes: "normal",
+  hat: "none",
+  food: "apple",
+  trail: "none",
+  grid: "checker",
+  accent: "#ff6fb5",
+  control: "dpad",
+  padSize: "m",
+  vibrate: true,
+  smooth: true,
+  particles: true,
+  shake: true,
+};
+
+function freshSave() {
+  return {
+    coins: 0,
+    skins: ["lilac", "custom"],
+    themes: ["classic"],
+    skin: "lilac",
+    theme: "classic",
+    high: {},
+    ach: [],
+    muted: false,
+    last: { diff: "normal", map: "classic", mode: "normal" },
+    stats: { games: 0, apples: 0 },
+    custom: { ...DEFAULT_CUSTOM },
+  };
 }
-const data = load();
-function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch{ storageOk=false; } }
+
+function loadSave() {
+  const d = freshSave();
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY)) || {};
+    Object.assign(d, s);
+    d.custom = { ...DEFAULT_CUSTOM, ...(s.custom || {}) };
+    d.stats = { games: 0, apples: 0, ...(s.stats || {}) };
+    d.last = { ...freshSave().last, ...(s.last || {}) };
+    // Carry over coins and high score from the very first version of the game.
+    const oldWallet = JSON.parse(localStorage.getItem("snakeGameWallet") || "null");
+    const oldHigh = Number(localStorage.getItem("snakeGameHighScore")) || 0;
+    if (!s.coins && oldWallet?.coins) {
+      d.coins = oldWallet.coins;
+      d.themes = [...new Set(["classic", ...(oldWallet.owned || [])])];
+    }
+    if (oldHigh && !d.high.any) d.high.any = oldHigh;
+  } catch {
+    storageOk = false;
+  }
+  if (!Number.isSafeInteger(d.coins) || d.coins < 0) d.coins = 0;
+  for (const id of ["lilac", "custom"]) if (!d.skins.includes(id)) d.skins.push(id);
+  if (!d.themes.includes("classic")) d.themes.push("classic");
+  if (!SKINS.some((s) => s.id === d.skin)) d.skin = "lilac";
+  if (!THEMES.some((t) => t.id === d.theme)) d.theme = "classic";
+  return d;
+}
+
+const data = loadSave();
+
+function persist() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  } catch {
+    storageOk = false;
+  }
+}

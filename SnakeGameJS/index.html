@@ -2,99 +2,175 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0d17" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
 <title>Snake Game</title>
 <link rel="stylesheet" href="assets/styles/main.css" />
 </head>
-<body class="menu">
-<main id="app">
-  <section class="panel intro">
-    <div class="mark">▦</div>
-    <h1>SnakeGame<span>JS</span></h1>
-    <div id="menu">
-      <label for="difficulty">Difficulty</label>
-      <select id="difficulty">
-        <option value="veryEasy">Very easy</option><option value="easy">Easy</option>
-        <option value="normal" selected>Normal</option><option value="hard">Hard</option>
-        <option value="veryHard">Very hard</option><option value="insane">INSANE lol</option>
-      </select>
-      <label for="map">Map</label>
-      <select id="map">
-        <option value="classic">Classic (20×20)</option><option value="compact">Compact (16×16)</option>
-        <option value="pillars">Pillars (24×24)</option><option value="portal">Portal – walls wrap (20×20)</option>
-        <option value="maze">Maze (24×24)</option><option value="chaos">Chaos – random rocks (22×22)</option>
-      </select>
-      <label for="mode">Mode</label>
-      <select id="mode">
-        <option value="normal">Normal</option>
-        <option value="zen">Zen – no death, just vibes</option>
-        <option value="chill">Chill – no speed-up</option>
-        <option value="banana">Banana mode – controls flip lol</option>
-      </select>
-      <button id="startBtn" class="primary">▶ Play</button>
-      <div class="row" style="margin-top:.6rem">
-        <button id="shopBtn">Shop</button>
-        <button id="muteBtn" aria-pressed="false">🔊 Sound</button>
+<body>
+<header class="top">
+  <div class="logo"><span class="logo-mark">▦</span><span class="txt"> Snake<b>JS</b></span></div>
+  <div class="chips">
+    <span class="chip" title="Coins">🪙 <b id="coinText">0</b></span>
+    <span class="chip high-chip" title="Best score">♛ <b id="highText">0</b></span>
+  </div>
+  <div class="actions">
+    <button class="icon play-only" id="pauseBtn" title="Pause (Space)" aria-label="Pause">❚❚</button>
+    <button class="icon" id="viewBtn" title="Switch 2D / 3D (V)" aria-label="Switch 2D or 3D">3D</button>
+    <button class="icon" id="muteBtn" title="Sound" aria-label="Sound on or off">🔊</button>
+    <button class="icon" id="fsBtn" title="Fullscreen" aria-label="Fullscreen">⛶</button>
+    <button class="icon play-only" id="homeBtn" title="Menu (Esc)" aria-label="Menu">☰</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage-wrap">
+    <div class="hud play-only">
+      <span class="chip">★ <b id="scoreText">0</b></span>
+      <span class="chip">◆ Lv <b id="levelText">1</b></span>
+      <span class="chip">⚡ <b id="comboText">x1</b></span>
+      <span class="chip power" id="powerText" hidden></span>
+      <div class="bar" title="Next level"><i id="progBar"></i></div>
+    </div>
+    <div class="stage" id="frame">
+      <canvas id="board" aria-label="Snake game board"></canvas>
+      <div class="demo-tag menu-only">DEMO · your snake, live</div>
+      <div id="overlay" hidden>
+        <h2 id="ovTitle"></h2>
+        <p id="ovText"></p>
+        <div id="ovBtns"></div>
       </div>
     </div>
-    <button id="menuBtn" hidden>Back to menu</button>
-    <p class="muted">Move: arrows / WASD / swipe. Pause: <kbd>Space</kbd> or <kbd>P</kbd>. Restart: <kbd>R</kbd>.</p>
-    <p>Coins <strong id="coinText">0</strong> 🪙</p>
-    <details class="muted" style="text-align:left">
-      <summary>How to play</summary>
-      <p>Eat 🍎 apples to grow (+1 coin). Every 5 apples is a level and you get faster.</p>
-      <p>Bonus stuff spawns sometimes:<br>⭐ Golden apple: +5 pts, +5 coins<br>🐢 Slow-mo for 6s<br>👻 Ghost: pass through yourself and rocks for 6s<br>✂️ Scissors: cuts your tail in half<br>💣 Bomb: don't eat it lol</p>
-      <p>Combos: eat apples quickly for a multiplier.</p>
-    </details>
+    <div class="pad" id="pad" role="group" aria-label="Direction controls">
+      <button class="u" data-dir="up" aria-label="Up">▲</button>
+      <button class="l" data-dir="left" aria-label="Left">◀</button>
+      <button class="d" data-dir="down" aria-label="Down">▼</button>
+      <button class="r" data-dir="right" aria-label="Right">▶</button>
+    </div>
+    <p class="tap-hint muted play-only">Tap the left or right half of the board to turn.</p>
   </section>
 
-  <section class="panel board">
-    <div class="frame" id="frame">
-      <canvas id="board" width="500" height="500" aria-label="Snake game board"></canvas>
-      <div id="overlay"><h2 id="ovTitle">Ready?</h2><p id="ovText" class="muted">Pick settings and hit Play.</p></div>
-    </div>
-    <div id="playBtns" class="row" hidden>
-      <button id="pauseBtn">⏸ Pause</button><button id="resetBtn">↻ Restart</button>
-    </div>
-    <div class="pad" id="pad" hidden>
-      <button class="u" data-dir="up" aria-label="Up">↑</button><button class="l" data-dir="left" aria-label="Left">←</button>
-      <button class="d" data-dir="down" aria-label="Down">↓</button><button class="r" data-dir="right" aria-label="Right">→</button>
-    </div>
-  </section>
+  <aside class="panel" id="menu">
+    <nav class="tabs" role="tablist">
+      <button data-tab="play" class="on">Play</button>
+      <button data-tab="custom">Customize</button>
+      <button data-tab="shop">Shop</button>
+      <button data-tab="trophies">Trophies</button>
+    </nav>
 
-  <section class="panel stats">
-    <dl>
-      <div><dt>♛ High score</dt><dd id="highText">0</dd></div>
-      <div><dt>★ Score</dt><dd id="scoreText">0</dd></div>
-      <div><dt>◆ Level</dt><dd id="levelText">1</dd></div>
-      <div><dt>⚡ Combo</dt><dd id="comboText">x1</dd></div>
-      <div><dt>📏 Length</dt><dd id="lenText">5</dd></div>
+    <section data-panel="play">
+      <label class="field"><span>Speed</span><select id="difficulty"></select></label>
+      <label class="field"><span>Map</span><select id="map"></select></label>
+      <label class="field"><span>Mode</span><select id="mode"></select></label>
+      <div class="field"><span>View</span>
+        <div class="seg" data-seg="view"><button data-v="2d">🟩 2D</button><button data-v="3d">🧊 3D</button></div>
+      </div>
+      <button id="startBtn" class="primary big">▶ Play</button>
+      <details class="help">
+        <summary>How to play</summary>
+        <p>Eat food to grow (+1 coin). Every 5 bites is a new level and you get faster. Eat fast for a combo multiplier, up to x10.</p>
+        <p>⭐ Golden apple: +5 points, +5 coins<br>🐢 Slow-mo for 6s<br>👻 Ghost: go through yourself and rocks for 6s<br>✂️ Scissors: cuts your tail in half<br>💣 Bomb: don't eat it lol</p>
+        <p class="muted">Keys: arrows or WASD · Space/P pause · R restart · V 2D/3D · Esc menu. On phones, swipe, use the d-pad or tap to turn.</p>
+      </details>
+    </section>
+
+    <section data-panel="custom" hidden>
+      <h3 class="sec">🐍 Snake</h3>
+      <label class="field"><span>Name</span><input type="text" maxlength="16" data-set="name" /></label>
+      <label class="field"><span>Skin</span><select id="skinSel"></select></label>
+      <div class="two">
+        <label class="field"><span>Body color</span><input type="color" data-set="body" /></label>
+        <label class="field"><span>Head color</span><input type="color" data-set="head" /></label>
+      </div>
+      <p class="muted tight">Picking a color switches you to the Custom skin.</p>
+      <div class="two">
+        <label class="field"><span>Pattern</span><select data-set="pattern"></select></label>
+        <label class="field"><span>Eyes</span><select data-set="eyes"></select></label>
+      </div>
+      <div class="two">
+        <label class="field"><span>Hat</span><select data-set="hat"></select></label>
+        <label class="field"><span>Trail</span><select data-set="trail"></select></label>
+      </div>
+
+      <h3 class="sec">🗺️ World</h3>
+      <div class="two">
+        <label class="field"><span>Food</span><select data-set="food"></select></label>
+        <label class="field"><span>Floor</span><select data-set="grid"></select></label>
+      </div>
+      <label class="field"><span>Board theme</span><select id="themeSel"></select></label>
+
+      <h3 class="sec">🎥 View</h3>
+      <div class="field"><div class="seg" data-seg="view"><button data-v="2d">🟩 2D</button><button data-v="3d">🧊 3D</button></div></div>
+      <label class="field only3d"><span>Camera tilt <b id="pitchVal"></b></span><input type="range" min="25" max="85" data-set="pitch" /></label>
+      <label class="field only3d"><span>Camera spin <b id="yawVal"></b></span><input type="range" min="-180" max="180" step="15" data-set="yaw" /></label>
+      <label class="check only3d"><input type="checkbox" data-set="orbit" /> Orbit camera (it spins lol)</label>
+
+      <h3 class="sec">📱 Controls</h3>
+      <label class="field"><span>Phone controls</span><select data-set="control"></select></label>
+      <label class="field"><span>D-pad size</span><select data-set="padSize"></select></label>
+      <label class="check"><input type="checkbox" data-set="vibrate" /> Vibration</label>
+
+      <h3 class="sec">✨ Effects</h3>
+      <label class="check"><input type="checkbox" data-set="smooth" /> Smooth movement</label>
+      <label class="check"><input type="checkbox" data-set="particles" /> Particles</label>
+      <label class="check"><input type="checkbox" data-set="shake" /> Screen shake</label>
+
+      <h3 class="sec">🎨 Accent color</h3>
+      <div class="swatches" id="accents" data-seg="accent"></div>
+
+      <button id="resetCustom">Reset customization</button>
+    </section>
+
+    <section data-panel="shop" hidden>
+      <p class="shop-head">🪙 <b id="shopCoins">0</b> coins</p>
+      <p id="shopStatus" class="muted"></p>
+      <h3 class="sec">Snake skins</h3>
+      <div class="grid" id="skinItems"></div>
+      <h3 class="sec">Board themes</h3>
+      <div class="grid" id="themeItems"></div>
+    </section>
+
+    <section data-panel="trophies" hidden>
+      <h3 class="sec">🏆 Achievements <span id="achCount" class="muted"></span></h3>
+      <ul class="ach" id="achList"></ul>
+      <h3 class="sec">📊 Lifetime</h3>
+      <dl class="stats" id="lifeStats"></dl>
+    </section>
+  </aside>
+
+  <aside class="panel" id="statsPanel">
+    <h3 class="sec">This run</h3>
+    <dl class="stats">
+      <div><dt>Best (this setup)</dt><dd id="bestText">0</dd></div>
+      <div><dt>Length</dt><dd id="lenText">5</dd></div>
+      <div><dt>Food eaten</dt><dd id="applesText">0</dd></div>
+      <div><dt>Next level</dt><dd id="progText">0 / 5</dd></div>
     </dl>
-    <label for="progress">Next level <span id="progText">0 / 5</span></label>
-    <progress id="progress" max="5" value="0"></progress>
-    <p id="powerText"></p>
-    <h3 style="font-size:1rem">🏆 Achievements <span id="achCount" class="muted"></span></h3>
-    <ul id="achList" class="muted" style="padding-left:1.1rem;margin:0"></ul>
-  </section>
+    <h3 class="sec">Power-ups</h3>
+    <p class="muted">⭐ +5 · 🐢 slow-mo · 👻 ghost · ✂️ half tail · 💣 boom</p>
+    <h3 class="sec">Keys</h3>
+    <p class="muted"><kbd>←↑↓→</kbd>/<kbd>WASD</kbd> move · <kbd>Space</kbd> pause · <kbd>R</kbd> restart · <kbd>V</kbd> 2D/3D · <kbd>Esc</kbd> menu</p>
+  </aside>
 </main>
 
-<dialog id="shop">
-  <h2 style="margin-top:0">Shop · <span id="shopCoins">0</span> 🪙</h2>
-  <p id="shopStatus" class="muted"></p>
-  <h3>Snake skins</h3><div class="grid" id="skinItems"></div>
-  <h3>Board themes</h3><div class="grid" id="themeItems"></div>
-  <button id="closeShop">Close</button>
-</dialog>
 <div id="toast" role="status"></div>
 
 <script src="src/config.js"></script>
 <script src="src/storage.js"></script>
+<script src="src/colors.js"></script>
 <script src="src/dom.js"></script>
 <script src="src/sound.js"></script>
 <script src="src/game.js"></script>
+<script src="src/ai.js"></script>
+<script src="src/render.js"></script>
+<script src="src/render2d.js"></script>
+<script src="src/render3d.js"></script>
 <script src="src/ui.js"></script>
-<script src="src/rendering.js"></script>
 <script src="src/shop.js"></script>
+<script src="src/customize.js"></script>
 <script src="src/controls.js"></script>
+<script src="src/main.js"></script>
 </body>
 </html>

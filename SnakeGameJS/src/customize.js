@@ -1,0 +1,94 @@
+"use strict";
+// The Customize tab. Inputs with data-set="key" save to data.custom[key].
+
+function fillSelect(el, options) {
+  el.replaceChildren(...Object.entries(options).map(([value, label]) => new Option(label, value)));
+}
+
+function setupCustomize() {
+  fillSelect($("#difficulty"), SPEED_NAMES);
+  fillSelect($("#map"), Object.fromEntries(Object.entries(MAPS).map(([k, m]) => [k, `${m.name} · ${m.size}×${m.size}`])));
+  fillSelect($("#mode"), MODES);
+  if (SPEEDS[data.last.diff]) $("#difficulty").value = data.last.diff;
+  if (MAPS[data.last.map]) $("#map").value = data.last.map;
+  if (MODES[data.last.mode]) $("#mode").value = data.last.mode;
+
+  const lists = { pattern: PATTERNS, eyes: EYES, hat: HATS, food: FOODS, trail: TRAILS, grid: GRIDS, control: CONTROLS, padSize: PAD_SIZES };
+  $$("select[data-set]").forEach((el) => fillSelect(el, lists[el.dataset.set]));
+
+  $("#accents").replaceChildren(...ACCENTS.map((color) => {
+    const b = document.createElement("button");
+    b.dataset.v = color;
+    b.style.background = color;
+    b.setAttribute("aria-label", "Accent " + color);
+    return b;
+  }));
+
+  $$("[data-set]").forEach((el) => {
+    el.addEventListener("input", () => {
+      const key = el.dataset.set;
+      data.custom[key] = el.type === "checkbox" ? el.checked : el.type === "range" ? Number(el.value) : el.value;
+      if ((key === "body" || key === "head") && data.skin !== "custom") data.skin = "custom";
+      persist();
+      applyCustom();
+      if (key === "body" || key === "head") refreshAll();
+    });
+  });
+
+  $$("[data-seg]").forEach((seg) => {
+    seg.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-v]");
+      if (!b) return;
+      data.custom[seg.dataset.seg] = b.dataset.v;
+      persist();
+      applyCustom();
+    });
+  });
+
+  $("#skinSel").addEventListener("input", (e) => { data.skin = e.target.value; persist(); refreshAll(); });
+  $("#themeSel").addEventListener("input", (e) => { data.theme = e.target.value; persist(); refreshAll(); });
+  $("#resetCustom").addEventListener("click", () => {
+    data.custom = { ...DEFAULT_CUSTOM };
+    persist();
+    applyCustom();
+    refreshAll();
+    toast("Customization reset");
+  });
+}
+
+// Owned skins and themes for the dropdowns.
+function renderOwned() {
+  const fill = (el, list, owned, selected) => {
+    el.replaceChildren(...list.filter((x) => owned.includes(x.id)).map((x) => new Option(x.name, x.id)));
+    el.value = selected;
+  };
+  fill($("#skinSel"), SKINS, data.skins, data.skin);
+  fill($("#themeSel"), THEMES, data.themes, data.theme);
+}
+
+function syncInputs() {
+  $$("[data-set]").forEach((el) => {
+    const v = data.custom[el.dataset.set];
+    if (el.type === "checkbox") el.checked = v;
+    else if (document.activeElement !== el) el.value = v;
+  });
+  $$("[data-seg]").forEach((seg) => {
+    seg.querySelectorAll("button[data-v]").forEach((b) => b.classList.toggle("on", String(data.custom[seg.dataset.seg]) === b.dataset.v));
+  });
+  $("#pitchVal").textContent = data.custom.pitch + "°";
+  $("#yawVal").textContent = data.custom.yaw + "°";
+}
+
+function applyCustom() {
+  const c = data.custom;
+  const root = document.documentElement;
+  root.style.setProperty("--accent", c.accent);
+  root.style.setProperty("--pad", { s: "3rem", m: "3.8rem", l: "4.8rem" }[c.padSize] || "3.8rem");
+  const touch = matchMedia("(pointer: coarse)").matches;
+  document.body.classList.toggle("v3d", c.view === "3d");
+  document.body.classList.toggle("pad-on", touch && c.control === "dpad");
+  document.body.classList.toggle("tap-on", c.control === "tap");
+  $("#viewBtn").textContent = c.view === "3d" ? "2D" : "3D";
+  $("#muteBtn").textContent = data.muted ? "🔇" : "🔊";
+  syncInputs();
+}

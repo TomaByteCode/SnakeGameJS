@@ -24,6 +24,8 @@ const MAPS = {
   chaos: { name: "Chaos (random rocks)", size: 22, rocks: "random" },
 };
 
+const PLAYER_KINDS = { solo: "Solo", local2: "2P", bots: "Bots", online: "Online" };
+
 const MODES = {
   normal: "Normal",
   zen: "Zen – you can't die",
@@ -80,4 +82,6 @@ const ACHIEVEMENTS = [
   ["banana", "Banana master (10)", (s) => s.mode === "banana" && s.score >= 10],
   ["threeD", "3D enjoyer (10 in 3D)", (s) => data.custom.view === "3d" && s.score >= 10],
   ["drip", "Drip check (play with a hat)", (s) => data.custom.hat !== "none" && s.score >= 1],
+  ["winner", "Winner winner (win a multiplayer game)", (s) => s.won],
+  ["slayer", "Bot slayer (beat 3 bots)", (s) => s.won && s.kind === "bots" && s.count >= 4],
 ];

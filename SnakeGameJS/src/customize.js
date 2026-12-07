@@ -45,6 +45,8 @@ function setupCustomize() {
     });
   });
 
+  setupPlayers();
+
   $("#skinSel").addEventListener("input", (e) => { data.skin = e.target.value; persist(); refreshAll(); });
   $("#themeSel").addEventListener("input", (e) => { data.theme = e.target.value; persist(); refreshAll(); });
   $("#resetCustom").addEventListener("click", () => {
@@ -91,4 +93,64 @@ function applyCustom() {
   $("#viewBtn").textContent = c.view === "3d" ? "2D" : "3D";
   $("#muteBtn").textContent = data.muted ? "🔇" : "🔊";
   syncInputs();
+}
+
+// Players: Solo, 2P on one device, Bots, or Online.
+function setupPlayers() {
+  $("#botCount").value = String(data.last.bots);
+  $("#botCount").addEventListener("input", (e) => {
+    data.last.bots = Number(e.target.value);
+    persist();
+  });
+  $("#playersSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]");
+    if (!b) return;
+    data.last.players = b.dataset.v;
+    if (b.dataset.v !== "online" && Net.role) leaveRoom();
+    persist();
+    applyPlayers();
+  });
+  $("#hostBtn").addEventListener("click", () => hostRoom());
+  $("#joinBtn").addEventListener("click", () => joinRoom($("#joinCode").value));
+  $("#joinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") joinRoom(e.target.value); });
+  $("#leaveBtn").addEventListener("click", () => leaveRoom());
+  $("#copyBtn").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(inviteLink());
+      toast("Invite link copied!");
+    } catch {
+      toast("Code: " + Net.code);
+    }
+  });
+  // Opening an invite link (?room=CODE) fills in the code.
+  const room = new URLSearchParams(location.search).get("room");
+  if (room) {
+    data.last.players = "online";
+    $("#joinCode").value = room.toUpperCase().slice(0, 5);
+    toast("Press Join to enter your friend's room");
+  }
+  applyPlayers();
+}
+
+function applyPlayers() {
+  document.body.dataset.players = data.last.players;
+  $$("#playersSeg button").forEach((b) => b.classList.toggle("on", b.dataset.v === data.last.players));
+  renderLobby();
+}
+
+function updatePlayButton() {
+  const b = $("#startBtn");
+  b.disabled = false;
+  if (data.last.players !== "online") {
+    b.textContent = "▶ Play";
+  } else if (Net.role === "host") {
+    b.disabled = Net.players.length < 2;
+    b.textContent = Net.players.length < 2 ? "Waiting for friends…" : `▶ Start (${Net.players.length} players)`;
+  } else if (Net.role === "guest") {
+    b.disabled = true;
+    b.textContent = "Waiting for the host…";
+  } else {
+    b.disabled = true;
+    b.textContent = "Create or join a room";
+  }
 }

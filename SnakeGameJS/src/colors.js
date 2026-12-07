@@ -37,15 +37,13 @@ function currentTheme() {
   return THEMES.find((t) => t.id === data.theme) || THEMES[0];
 }
 
-// Color of snake segment i (0 = head) out of n, at time `now`.
-function segColor(i, n, now) {
-  const skin = currentSkin();
-  if (skin.rainbow) return hsl((i * 18 + now * 0.12) % 360, 85, i === 0 ? 74 : 62);
-  const body = hexRgb(skin.custom ? data.custom.body : skin.body);
-  const head = hexRgb(skin.custom ? data.custom.head : skin.head);
+// Color of segment i (0 = head) out of n for a snake look, at time `now`.
+function segColor(look, i, n, now) {
+  if (look.rainbow) return hsl((i * 18 + now * 0.12) % 360, 85, i === 0 ? 74 : 62);
+  const body = hexRgb(look.body);
+  const head = hexRgb(look.head);
   if (i === 0) return head;
-  const pattern = data.custom.pattern;
-  if (pattern === "stripes") return i % 2 ? body : mix(body, [0, 0, 0], 0.3);
-  if (pattern === "fade") return mix(body, [15, 15, 25], Math.min(0.75, (i / Math.max(n, 1)) * 0.85));
+  if (look.pattern === "stripes") return i % 2 ? body : mix(body, [0, 0, 0], 0.3);
+  if (look.pattern === "fade") return mix(body, [15, 15, 25], Math.min(0.75, (i / Math.max(n, 1)) * 0.85));
   return body;
 }

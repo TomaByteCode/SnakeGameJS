@@ -1,57 +1,146 @@
 "use strict";
-// Game rules: movement, eating, power-ups, scoring and game over.
+// Game rules for one or more snakes: movement, food, power-ups, crashes and winning.
 
 const DIRS = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
 const FLIP = { up: "down", down: "up", left: "right", right: "left" };
+const OTHER_COLORS = [
+  { body: "#38e1ff", head: "#b9f3ff" },
+  { body: "#ffb02e", head: "#ffe0a3" },
+  { body: "#a3ff47", head: "#e2ffc2" },
+];
+const BOT_NAMES = ["Botty", "Nugget", "Mr. Noodle"];
 
-// S holds the current game. In the menu it runs a demo snake played by the AI.
+// S holds the current game. In the menu it runs a demo snake played by the bot.
+// Each snake's `ctrl` says who steers it: "p1", "p2", "bot", "net:<id>" (online guest) or "remote".
 let S = null;
 
 const rand = (n) => Math.floor(Math.random() * n);
 const cellKey = (c) => c.x + "," + c.y;
 const same = (a) => (b) => a.x === b.x && a.y === b.y;
+const dirName = (d) => Object.keys(DIRS).find((k) => DIRS[k] === d) || "right";
+const aliveSnakes = () => S.snakes.filter((s) => s.alive);
+const me = () => S.snakes[S.me];
+const isMulti = () => S.snakes.length > 1;
+const isLocalHuman = (s) => s.ctrl === "p1" || s.ctrl === "p2";
 
-function newGame(demo = false) {
-  const diff = demo ? "normal" : $("#difficulty").value;
+function myLook() {
+  const skin = currentSkin();
+  const c = data.custom;
+  return {
+    name: (c.name || "Snek").slice(0, 16),
+    body: skin.custom ? c.body : skin.body || "#ffffff",
+    head: skin.custom ? c.head : skin.head || "#ffffff",
+    rainbow: !!skin.rainbow,
+    round: !!skin.round,
+    pattern: c.pattern,
+    eyes: c.eyes,
+    hat: c.hat,
+  };
+}
+
+function otherLook(i, name) {
+  const col = OTHER_COLORS[(i - 1) % OTHER_COLORS.length];
+  return { name, ...col, rainbow: false, round: false, pattern: "solid", eyes: ["angry", "cute", "cool"][(i - 1) % 3], hat: "none" };
+}
+
+// Start corners: top-left, bottom-right, top-right, bottom-left.
+function spawn(i, n) {
+  const k = [4, 3, 2, 1, 0];
+  if (i === 1) return { body: k.map((v) => ({ x: n - 1 - v, y: n - 2 })), dir: DIRS.left };
+  if (i === 2) return { body: k.map((v) => ({ x: n - 2, y: v })), dir: DIRS.down };
+  if (i === 3) return { body: k.map((v) => ({ x: 1, y: n - 1 - v })), dir: DIRS.up };
+  return { body: k.map((v) => ({ x: v, y: 1 })), dir: DIRS.right };
+}
+
+function makeSnake(i, n, ctrl, look) {
+  const start = spawn(i, n);
+  return {
+    id: i, ctrl, look,
+    body: start.body,
+    prev: start.body.map((p) => ({ ...p })),
+    dir: start.dir,
+    queue: [],
+    alive: true,
+    score: 0, apples: 0, combo: 1, lastEat: 0, level: 1, goldEaten: 0, bombEaten: false,
+    power: null, powerUntil: 0,
+    deathReason: "",
+  };
+}
+
+// Settings for a new game, read from the menu.
+function buildConfig(demo, kind) {
   const mapName = $("#map").value;
-  const mode = demo ? "normal" : $("#mode").value;
   const map = MAPS[mapName];
   let rocks = map.rocks;
   if (rocks === "random") {
     rocks = [];
     for (let i = 0; i < 22; i++) rocks.push([2 + rand(map.size - 4), 3 + rand(map.size - 5)]);
   }
-  const snake = [4, 3, 2, 1, 0].map((x) => ({ x, y: 1 }));
-  S = {
-    demo, diff, mapName, mode,
+  return {
+    kind,
+    diff: demo ? "normal" : $("#difficulty").value,
+    mapName,
+    mode: demo || kind !== "solo" ? "normal" : $("#mode").value,
     size: map.size,
     wrap: !!map.wrap,
-    rocks: rocks.map(([x, y]) => ({ x, y })),
-    snake,
-    prev: snake.map((p) => ({ ...p })),
-    dir: DIRS.right,
-    queue: [],
-    items: [],
-    food: null,
-    score: 0, apples: 0, level: 1, combo: 1, lastEat: 0, goldEaten: 0, bombEaten: false,
-    running: true, paused: false, over: false,
-    power: null, powerUntil: 0, pausedAt: 0,
-    tick: 0,
-    lastStep: performance.now(),
+    rocks,
   };
-  S.food = freeCell();
+}
+
+function newGame(demo = false) {
+  const kind = demo ? "solo" : data.last.players;
+  if (kind === "online") return netStartGame();
+  const cfg = buildConfig(demo, kind);
+  const players = [{ ctrl: demo ? "bot" : "p1", look: myLook() }];
+  if (kind === "local2") players.push({ ctrl: "p2", look: otherLook(1, "Player 2") });
+  if (kind === "bots") {
+    for (let i = 1; i <= data.last.bots; i++) players.push({ ctrl: "bot", look: otherLook(i, BOT_NAMES[i - 1]) });
+  }
+  setupGame(cfg, demo, players);
+}
+
+function setupGame(cfg, demo, players) {
+  S = {
+    ...cfg,
+    demo,
+    remote: false,
+    rocks: cfg.rocks.map(([x, y]) => ({ x, y })),
+    snakes: players.map((p, i) => makeSnake(i, cfg.size, p.ctrl, p.look)),
+    foods: [],
+    items: [],
+    tick: 0,
+    running: true, paused: false, over: false, won: false,
+    pausedAt: 0,
+    lastStep: performance.now(),
+    me: 0,
+  };
+  refillFood();
   particles.length = 0;
   hideOverlay();
   if (!demo) {
-    data.last = { diff, map: mapName, mode };
+    data.last.diff = cfg.diff;
+    data.last.map = cfg.mapName;
+    if (cfg.kind === "solo") data.last.mode = cfg.mode;
     data.stats.games++;
     persist();
   }
   updateUI();
 }
 
+function wantedFood() {
+  return isMulti() ? Math.min(3, S.snakes.length) : 1;
+}
+
+function refillFood() {
+  while (S.foods.length < wantedFood()) {
+    const c = freeCell();
+    if (!c) break;
+    S.foods.push(c);
+  }
+}
+
 function freeCell() {
-  const used = new Set([...S.snake, ...S.rocks, ...S.items, ...(S.food ? [S.food] : [])].map(cellKey));
+  const used = new Set([...S.snakes.flatMap((s) => s.body), ...S.rocks, ...S.items, ...S.foods].map(cellKey));
   const free = [];
   for (let y = 0; y < S.size; y++) {
     for (let x = 0; x < S.size; x++) if (!used.has(x + "," + y)) free.push({ x, y });
@@ -61,11 +150,12 @@ function freeCell() {
 
 // Milliseconds between moves right now.
 function delay() {
+  if (S.remote) return S.netDelay || 75;
   if (S.demo) return 95;
   let d = SPEEDS[S.diff];
-  if (S.mode !== "chill") d -= (S.level - 1) * 5;
+  if (!isMulti() && S.mode !== "chill") d -= (S.snakes[0].level - 1) * 5;
   d = Math.max(22, d);
-  if (S.power === "slow") d *= 1.8;
+  if (S.snakes.some((s) => s.alive && s.power === "slow")) d *= 1.8;
   return d;
 }
 
@@ -73,92 +163,131 @@ function canSteer() {
   return S && S.running && !S.paused && !S.demo;
 }
 
-function pushDir(d) {
-  const last = S.queue.length ? S.queue[S.queue.length - 1] : S.dir;
-  if ((d.x === -last.x && d.y === -last.y) || d === last || S.queue.length >= 2) return;
-  S.queue.push(d);
+function pushDir(s, d) {
+  const last = s.queue.length ? s.queue[s.queue.length - 1] : s.dir;
+  if ((d.x === -last.x && d.y === -last.y) || d === last || s.queue.length >= 2) return;
+  s.queue.push(d);
 }
 
-// Turn to a grid direction: "up", "down", "left" or "right".
-function turn(name) {
+// Turn a player's snake to a grid direction: "up", "down", "left" or "right".
+function turn(name, player = "p1") {
   if (!canSteer()) return;
+  if (S.remote) return netSendDir(name);
+  const s = S.snakes.find((x) => x.ctrl === player);
+  if (!s || !s.alive) return;
   if (S.mode === "banana") name = FLIP[name];
-  pushDir(DIRS[name]);
+  pushDir(s, DIRS[name]);
 }
 
 // Turn left or right compared to where the snake is going.
-function turnRelative(side) {
+function turnRelative(side, player = "p1") {
   if (!canSteer()) return;
+  const s = S.remote ? me() : S.snakes.find((x) => x.ctrl === player);
+  if (!s || !s.alive) return;
   if (S.mode === "banana") side = side === "left" ? "right" : "left";
-  const last = S.queue.length ? S.queue[S.queue.length - 1] : S.dir;
+  const last = s.queue.length ? s.queue[s.queue.length - 1] : s.dir;
   const d = side === "left" ? { x: last.y, y: -last.x } : { x: -last.y, y: last.x };
-  pushDir(Object.values(DIRS).find((v) => v.x === d.x && v.y === d.y));
+  const name = Object.keys(DIRS).find((k) => DIRS[k].x === d.x && DIRS[k].y === d.y);
+  if (S.remote) netSendDir(name);
+  else pushDir(s, DIRS[name]);
+}
+
+// Direction sent by an online guest (host only).
+function applyNetDir(snake, name) {
+  if (snake && snake.alive && DIRS[name]) pushDir(snake, DIRS[name]);
 }
 
 function step() {
   S.tick++;
-  S.prev = S.snake.map((p) => ({ ...p }));
-  if (S.demo) aiSteer();
-  if (S.queue.length) S.dir = S.queue.shift();
   const now = performance.now();
-  if (S.power && now > S.powerUntil) S.power = null;
-
-  const head = { x: S.snake[0].x + S.dir.x, y: S.snake[0].y + S.dir.y };
-  const out = head.x < 0 || head.y < 0 || head.x >= S.size || head.y >= S.size;
-  if (out && (S.wrap || S.mode === "zen")) {
-    head.x = (head.x + S.size) % S.size;
-    head.y = (head.y + S.size) % S.size;
-  } else if (out) {
-    return die("bonked the wall");
+  const live = aliveSnakes();
+  for (const s of live) {
+    s.prev = s.body.map((p) => ({ ...p }));
+    if (s.ctrl === "bot") aiSteer(s);
+    if (s.queue.length) s.dir = s.queue.shift();
+    if (s.power && now > s.powerUntil) s.power = null;
   }
 
-  const willEat = S.food && head.x === S.food.x && head.y === S.food.y;
-  const body = willEat ? S.snake : S.snake.slice(0, -1);
-  if (S.power !== "ghost" && S.mode !== "zen") {
-    if (body.some(same(head))) return die("ate itself lol");
-    if (S.rocks.some(same(head))) return die("headbutted a rock");
+  // Where every snake's head goes next.
+  const moves = live.map((s) => {
+    const h = { x: s.body[0].x + s.dir.x, y: s.body[0].y + s.dir.y };
+    const out = h.x < 0 || h.y < 0 || h.x >= S.size || h.y >= S.size;
+    if (out && (S.wrap || S.mode === "zen")) {
+      h.x = (h.x + S.size) % S.size;
+      h.y = (h.y + S.size) % S.size;
+    } else if (out) {
+      return { s, h, dead: "bonked the wall" };
+    }
+    return { s, h, eat: S.foods.some(same(h)) };
+  });
+
+  // Cells that will be taken. A tail moves away unless that snake is eating.
+  const owner = new Map();
+  for (const m of moves) {
+    const cells = m.eat || m.dead ? m.s.body : m.s.body.slice(0, -1);
+    for (const p of cells) owner.set(cellKey(p), m.s);
+  }
+  const rocks = new Set(S.rocks.map(cellKey));
+  const heads = new Map();
+  for (const m of moves) if (!m.dead) heads.set(cellKey(m.h), (heads.get(cellKey(m.h)) || 0) + 1);
+
+  for (const m of moves) {
+    if (m.dead || m.s.power === "ghost" || S.mode === "zen") continue;
+    const k = cellKey(m.h);
+    if (rocks.has(k)) m.dead = "headbutted a rock";
+    else if (owner.has(k)) m.dead = owner.get(k) === m.s ? "ate itself lol" : `crashed into ${owner.get(k).look.name}`;
+    else if (heads.get(k) > 1) m.dead = "bonked heads";
   }
 
-  S.snake.unshift(head);
-  if (willEat) eatFood(head);
-  else S.snake.pop();
-  if (!S.running) return;
+  for (const m of moves) {
+    if (m.dead) {
+      killSnake(m.s, m.dead);
+      continue;
+    }
+    m.s.body.unshift(m.h);
+    if (m.eat) eatFood(m.s, m.h);
+    else m.s.body.pop();
+  }
 
-  const idx = S.items.findIndex(same(head));
-  if (idx >= 0) {
-    useItem(S.items.splice(idx, 1)[0]);
-    if (!S.running) return;
+  for (const s of aliveSnakes()) {
+    const idx = S.items.findIndex(same(s.body[0]));
+    if (idx >= 0) useItem(s, S.items.splice(idx, 1)[0]);
+    if (s.combo > 1 && now - s.lastEat > 3500) s.combo = 1;
   }
   S.items = S.items.filter((it) => S.tick < it.expires);
-  if (!S.demo && S.items.length < 2 && Math.random() < 0.03) spawnItem();
-  if (S.combo > 1 && now - S.lastEat > 3500) S.combo = 1;
-  emitTrail(S.snake[S.snake.length - 1]);
+  if (!S.demo && S.items.length < 2 && Math.random() < 0.03 * Math.min(2, S.snakes.length)) spawnItem();
+
+  const mine = me();
+  if (mine && mine.alive) emitTrail(mine.body[mine.body.length - 1]);
+  checkEnd();
   if (!S.demo) updateUI();
+  if (S.kind === "online") netBroadcastState();
 }
 
-function eatFood(head) {
+function eatFood(s, head) {
+  S.foods = S.foods.filter((f) => !same(head)(f));
   const now = performance.now();
-  S.combo = now - S.lastEat < 3500 ? Math.min(S.combo + 1, 10) : 1;
-  S.lastEat = now;
-  addScore(S.combo);
-  S.apples++;
+  s.combo = now - s.lastEat < 3500 ? Math.min(s.combo + 1, 10) : 1;
+  s.lastEat = now;
+  addScore(s, s.combo);
+  s.apples++;
   burst(head, "#ff4d7e");
-  if (!S.demo) {
+  if (!S.demo && isLocalHuman(s)) {
     earn(1);
     data.stats.apples++;
     sfx.apple();
     buzz(15);
   }
-  const level = Math.floor(S.apples / APPLES_PER_LEVEL) + 1;
-  if (level > S.level) {
-    S.level = level;
-    if (!S.demo) {
+  const level = Math.floor(s.apples / APPLES_PER_LEVEL) + 1;
+  if (level > s.level) {
+    s.level = level;
+    if (!S.demo && !isMulti()) {
       sfx.level();
       toast(`Level ${level}! Faster now 😈`);
     }
   }
-  S.food = freeCell();
-  if (!S.food) die("filled the whole board. GG", true);
+  refillFood();
+  if (!isMulti() && !S.foods.length) endGame(true);
 }
 
 function spawnItem() {
@@ -169,59 +298,93 @@ function spawnItem() {
   S.items.push({ ...c, type, expires: S.tick + 90 });
 }
 
-function useItem(it) {
+function useItem(s, it) {
+  const mine = isLocalHuman(s);
   burst(it, it.type === "bomb" ? "#ff8800" : "#ffe27a", 20);
-  buzz(25);
+  if (mine) buzz(25);
+  const say = (msg) => { if (mine) toast(isMulti() ? `${s.look.name}: ${msg}` : msg); };
   switch (it.type) {
     case "gold":
-      S.goldEaten++;
-      addScore(5);
-      earn(5);
-      sfx.gold();
-      toast("⭐ Golden apple! +5");
+      s.goldEaten++;
+      addScore(s, 5);
+      if (mine) { earn(5); sfx.gold(); }
+      say("⭐ Golden apple! +5");
       break;
     case "slow":
-      setPower("slow", "🐢 Slow-mo");
+      givePower(s, "slow");
+      say(isMulti() ? "🐢 Slow-mo for everyone" : "🐢 Slow-mo");
       break;
     case "ghost":
-      setPower("ghost", "👻 Ghost mode");
+      givePower(s, "ghost");
+      say("👻 Ghost mode");
       break;
     case "scissors":
-      if (S.snake.length > 6) S.snake.length = Math.max(3, Math.ceil(S.snake.length / 2));
-      sfx.power();
-      toast("✂️ Snip snip");
+      if (s.body.length > 6) s.body.length = Math.max(3, Math.ceil(s.body.length / 2));
+      if (mine) sfx.power();
+      say("✂️ Snip snip");
       break;
     case "bomb":
-      S.bombEaten = true;
+      s.bombEaten = true;
       sfx.boom();
       kick(16);
-      if (S.mode === "zen" || S.power === "ghost") {
-        S.snake.length = Math.max(3, S.snake.length - 5);
-        toast("💣 Ouch, lost 5");
+      if (S.mode === "zen" || s.power === "ghost") {
+        s.body.length = Math.max(3, s.body.length - 5);
+        say("💣 Ouch, lost 5");
       } else {
-        die("ate a bomb. Why? lol");
+        killSnake(s, "ate a bomb. Why? lol");
       }
       break;
   }
 }
 
-function setPower(power, label) {
-  S.power = power;
-  S.powerUntil = performance.now() + 6000;
-  sfx.power();
-  toast(label);
+function givePower(s, power) {
+  s.power = power;
+  s.powerUntil = performance.now() + 6000;
+  if (isLocalHuman(s)) sfx.power();
+}
+
+function killSnake(s, reason) {
+  s.alive = false;
+  s.deathReason = reason;
+  s.queue = [];
+  if (!S.demo && isLocalHuman(s)) {
+    sfx.die();
+    buzz([80, 50, 160]);
+    kick(14);
+  }
+  if (!isMulti()) return; // keep the body so the game-over screen shows it
+  // In multiplayer a dead snake turns into food lol
+  const rgbBody = s.look.body;
+  s.body.forEach((p, i) => {
+    if (i % 3 === 0) burst(p, rgbBody, 4);
+    const inside = p.x >= 0 && p.y >= 0 && p.x < S.size && p.y < S.size;
+    if (i % 2 === 0 && inside && S.foods.length < 14 && !S.foods.some(same(p))) S.foods.push({ x: p.x, y: p.y });
+  });
+  s.body = [];
+  s.prev = [];
+}
+
+function checkEnd() {
+  if (!S.running) return;
+  const live = aliveSnakes();
+  if (!isMulti()) {
+    if (!live.length) endGame();
+    return;
+  }
+  const humansAlive = S.snakes.some((s) => s.ctrl !== "bot" && s.alive);
+  if (live.length <= 1 || (S.kind === "bots" && !humansAlive)) endGame();
 }
 
 function hiKey() {
   return `${S.diff}/${S.mapName}/${S.mode}`;
 }
 
-function addScore(n) {
-  S.score += n;
-  if (S.demo) return;
+function addScore(s, n) {
+  s.score += n;
+  if (S.demo || isMulti()) return;
   const key = hiKey();
-  if (S.score > (data.high[key] || 0)) {
-    data.high[key] = S.score;
+  if (s.score > (data.high[key] || 0)) {
+    data.high[key] = s.score;
     persist();
   }
 }
@@ -235,7 +398,25 @@ function kick(amount) {
   if (data.custom.shake) shake = Math.max(shake, (amount * cv.width) / 500);
 }
 
-function die(reason, win = false) {
+// Score table rows for the end screen. Also sent to online guests.
+function resultRows() {
+  return [...S.snakes]
+    .sort((a, b) => b.alive - a.alive || b.score - a.score)
+    .map((s) => ({ name: s.look.name, color: s.look.body, score: s.score, alive: s.alive, reason: s.deathReason }));
+}
+
+function resultsHtml(rows) {
+  const survivors = rows.filter((r) => r.alive).length;
+  return rows
+    .map((r) => {
+      const color = /^#[0-9a-f]{3,8}$/i.test(r.color) ? r.color : "#fff";
+      const note = r.alive ? (survivors === 1 ? "🏆" : "still alive") : esc(r.reason || "");
+      return `<span style="color:${color}">■</span> ${esc(r.name)} · <b>${Number(r.score) || 0}</b> <span class="muted">${note}</span>`;
+    })
+    .join("<br>");
+}
+
+function endGame(win = false) {
   S.running = false;
   S.over = true;
   if (S.demo) {
@@ -243,33 +424,44 @@ function die(reason, win = false) {
     setTimeout(() => { if (S === game) newGame(true); }, 1000);
     return;
   }
-  if (win) sfx.level();
-  else {
-    sfx.die();
-    buzz([80, 50, 160]);
-    kick(14);
+
+  let title, html;
+  if (!isMulti()) {
+    const s = S.snakes[0];
+    if (win) sfx.level();
+    const hi = data.high[hiKey()] || 0;
+    const newBest = s.score >= hi && s.score > 0;
+    title = win ? "YOU WIN 🎉" : "Game Over!";
+    const reason = win ? "filled the whole board. GG" : s.deathReason;
+    html = `${esc(s.look.name)} ${esc(reason)}.<br>Score <b>${s.score}</b> · Best <b>${hi}</b>${newBest ? " · 🎉 NEW BEST" : ""}`;
+  } else {
+    const live = aliveSnakes();
+    const winner = live.length === 1 ? live[0] : null;
+    if (winner && isLocalHuman(winner)) {
+      S.won = true;
+      earn(10);
+      data.stats.wins = (data.stats.wins || 0) + 1;
+      sfx.level();
+    }
+    title = winner ? `🏆 ${winner.look.name} wins!` : live.length ? "🤖 Bots win" : "Draw!";
+    html = resultsHtml(resultRows()) + (S.won ? "<br>+10 coins 🪙" : "");
+    if (S.kind === "online") netBroadcast({ t: "over", title, rows: resultRows() });
   }
   persist();
   checkAch();
   updateUI();
-  const hi = data.high[hiKey()] || 0;
-  const newBest = S.score >= hi && S.score > 0;
-  showOverlay(
-    win ? "YOU WIN 🎉" : "Game Over!",
-    `${esc(data.custom.name || "Snek")} ${reason}.<br>Score <b>${S.score}</b> · Best <b>${hi}</b>${newBest ? " · 🎉 NEW BEST" : ""}`,
-    [["↻ Play again", () => newGame()], ["☰ Menu", toMenu]],
-  );
+  showOverlay(title, html, [["↻ Play again", () => newGame()], ["☰ Menu", () => toMenu()]]);
 }
 
 function togglePause(force) {
-  if (!S || !S.running || S.demo) return;
+  if (!S || !S.running || S.demo || S.kind === "online") return;
   S.paused = force ?? !S.paused;
   const now = performance.now();
   if (S.paused) {
     S.pausedAt = now;
-    showOverlay("Paused", "Take a breather 😮‍💨", [["▶ Resume", () => togglePause(false)], ["☰ Menu", toMenu]]);
+    showOverlay("Paused", "Take a breather 😮‍💨", [["▶ Resume", () => togglePause(false)], ["☰ Menu", () => toMenu()]]);
   } else {
-    if (S.power) S.powerUntil += now - S.pausedAt;
+    for (const s of S.snakes) if (s.power) s.powerUntil += now - S.pausedAt;
     S.lastStep = now;
     hideOverlay();
   }

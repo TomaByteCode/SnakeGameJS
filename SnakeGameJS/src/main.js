@@ -2,6 +2,11 @@
 // Starts everything and runs the frame loop.
 
 function startGame() {
+  if (data.last.players === "online") {
+    if (Net.role === "host") netStartGame();
+    else toast(Net.role === "guest" ? "Waiting for the host to start" : "Create or join a room first");
+    return;
+  }
   document.body.classList.add("playing");
   newGame();
   window.scrollTo(0, 0);
@@ -9,6 +14,11 @@ function startGame() {
 }
 
 function toMenu() {
+  // Leaving an online game: the host keeps the room open, a guest leaves it.
+  if (S && S.kind === "online" && !S.demo) {
+    if (Net.role === "host") netBroadcast({ t: "menu" });
+    else leaveRoom();
+  }
   document.body.classList.remove("playing");
   newGame(true);
 }
@@ -29,7 +39,7 @@ function refreshAll() {
 
 // Moves the game forward on time and draws every frame.
 function frame(now) {
-  if (S && S.running && !S.paused) {
+  if (S && S.running && !S.paused && !S.remote) {
     if (now - S.lastStep > delay() * 4) S.lastStep = now - delay();
     let steps = 0;
     while (S.running && !S.paused && now - S.lastStep >= delay() && steps++ < 5) {

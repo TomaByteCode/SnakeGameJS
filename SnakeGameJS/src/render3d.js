@@ -97,14 +97,14 @@ const R3D = (() => {
     ctx.fill();
   }
 
-  function face(x, z, top, now) {
-    const d = S.dir;
+  function face(s, x, z, top, now) {
+    const d = s.dir;
     const eyes = [-1, 1].map((s) => P(x + d.x * 0.18 - d.y * s * 0.2, top + 0.01, z + d.y * 0.18 + d.x * s * 0.2));
-    drawEyes(eyes, eyes[0].s, now);
-    if (data.custom.hat !== "none") {
-      const p = P(x, top + 0.3, z);
-      drawEmoji(data.custom.hat, p.x, p.y - p.s * 0.1, p.s * 0.75);
-    }
+    drawEyes(s, eyes, eyes[0].s, now);
+    const hat = s.look.hat !== "none";
+    const p = P(x, top + 0.3, z);
+    if (hat) drawEmoji(s.look.hat, p.x, p.y - p.s * 0.1, p.s * 0.75);
+    drawName(s, p.x, p.y - p.s * (hat ? 0.5 : 0.1), p.s);
   }
 
   function draw(t, now) {
@@ -148,8 +148,8 @@ const R3D = (() => {
       const [x, z] = world(r);
       things.push([x, z, () => box(x, z, 0.9, 0.9, 0, 0.9, hexRgb(theme.rock))]);
     }
-    if (S.food) {
-      const [x, z] = world(S.food);
+    for (const f of S.foods) {
+      const [x, z] = world(f);
       things.push([x, z, () => {
         shadow(x, z, 0.3);
         const p = P(x, 0.5, z);
@@ -165,21 +165,22 @@ const R3D = (() => {
         drawEmoji(ITEM_ICONS[it.type], p.x, p.y, p.s * 0.8);
       }]);
     }
-    const len = S.snake.length;
-    const skin = currentSkin();
-    const ghost = S.power === "ghost";
-    for (let i = 0; i < len; i++) {
-      const [x, z] = world(lerpPos(i, t));
-      const head = i === 0;
-      const size = head ? 0.86 : skin.round ? 0.74 : 0.8;
-      const height = head ? 0.8 : skin.round ? 0.6 : 0.68;
-      const col = segColor(i, len, now);
-      things.push([x, z, () => {
-        if (ghost) ctx.globalAlpha = 0.5;
-        box(x, z, size, size, 0, height, col);
-        if (head) face(x, z, height, now);
-        ctx.globalAlpha = 1;
-      }]);
+    for (const s of S.snakes) {
+      const len = s.body.length;
+      const ghost = s.power === "ghost";
+      for (let i = 0; i < len; i++) {
+        const [x, z] = world(lerpPos(s, i, t));
+        const head = i === 0;
+        const size = head ? 0.86 : s.look.round ? 0.74 : 0.8;
+        const height = head ? 0.8 : s.look.round ? 0.6 : 0.68;
+        const col = segColor(s.look, i, len, now);
+        things.push([x, z, () => {
+          if (ghost) ctx.globalAlpha = 0.5;
+          box(x, z, size, size, 0, height, col);
+          if (head) face(s, x, z, height, now);
+          ctx.globalAlpha = 1;
+        }]);
+      }
     }
     const depth = ([x, z]) => (x - cam[0]) * fwd[0] + (0.4 - cam[1]) * fwd[1] + (z - cam[2]) * fwd[2];
     things.sort((a, b) => depth(b) - depth(a));

@@ -24,29 +24,45 @@ function hideOverlay() {
 function updateUI() {
   $("#coinText").textContent = data.coins;
   $("#highText").textContent = Math.max(0, ...Object.values(data.high));
+  const multi = !!S && !S.demo && isMulti();
+  document.body.classList.toggle("mp-game", multi);
   if (!S || S.demo) return;
-  $("#scoreText").textContent = S.score;
-  $("#levelText").textContent = S.level;
-  $("#comboText").textContent = "x" + S.combo;
-  $("#lenText").textContent = S.snake.length;
-  $("#applesText").textContent = S.apples;
-  $("#bestText").textContent = data.high[hiKey()] || 0;
-  const done = S.apples % APPLES_PER_LEVEL;
+  const m = me();
+  if (!m) return;
+  $("#scoreText").textContent = m.score;
+  $("#levelText").textContent = m.level;
+  $("#comboText").textContent = "x" + m.combo;
+  $("#lenText").textContent = m.body.length;
+  $("#applesText").textContent = m.apples;
+  $("#bestText").textContent = multi ? "–" : data.high[hiKey()] || 0;
+  const done = m.apples % APPLES_PER_LEVEL;
   $("#progBar").style.width = (done / APPLES_PER_LEVEL) * 100 + "%";
   $("#progText").textContent = `${done} / ${APPLES_PER_LEVEL}`;
   const power = $("#powerText");
-  power.hidden = !S.power;
-  if (S.power) {
-    const secs = Math.max(0, Math.ceil((S.powerUntil - performance.now()) / 1000));
-    power.textContent = `${S.power === "slow" ? "🐢 Slow-mo" : "👻 Ghost"} ${secs}s`;
+  power.hidden = !m.power;
+  if (m.power) {
+    const secs = Math.max(0, Math.ceil((m.powerUntil - performance.now()) / 1000));
+    power.textContent = `${m.power === "slow" ? "🐢 Slow-mo" : "👻 Ghost"} ${secs}s`;
+  }
+  if (multi) {
+    $("#mpBoard").innerHTML = S.snakes
+      .map((s) => `<span class="chip${s.alive ? "" : " dead"}"><i class="dot" style="background:${s.look.rainbow ? "#fff" : s.look.body}"></i>${esc(s.look.name)} <b>${s.score}</b></span>`)
+      .join("");
   }
   checkAch();
 }
 
+// What achievements look at: your snake plus the game settings.
+function achState() {
+  const m = me();
+  return { ...m, snake: m.body, diff: S.diff, mode: S.mode, kind: S.kind, won: S.won, count: S.snakes.length };
+}
+
 function checkAch() {
-  if (!S || S.demo) return;
+  if (!S || S.demo || S.remote || !me()) return;
+  const state = achState();
   for (const [id, name, test] of ACHIEVEMENTS) {
-    if (!data.ach.includes(id) && test(S)) {
+    if (!data.ach.includes(id) && test(state)) {
       data.ach.push(id);
       persist();
       toast("🏆 " + name);
@@ -70,6 +86,7 @@ function renderTrophies() {
   const rows = [
     ["Games played", data.stats.games],
     ["Food eaten", data.stats.apples],
+    ["Multiplayer wins", data.stats.wins || 0],
     ["Best score", Math.max(0, ...Object.values(data.high))],
     ["Coins", data.coins],
   ];

@@ -17,10 +17,10 @@ function stepProgress(now) {
   return Math.max(0, Math.min(1, (now - S.lastStep) / delay()));
 }
 
-// Position of segment i, slid between cells for smooth movement.
-function lerpPos(i, t) {
-  const c = S.snake[i];
-  const p = S.prev[i];
+// Position of segment i of snake s, slid between cells for smooth movement.
+function lerpPos(s, i, t) {
+  const c = s.body[i];
+  const p = s.prev[i];
   if (!p || t >= 1 || Math.abs(c.x - p.x) + Math.abs(c.y - p.y) > 1) return { x: c.x, y: c.y };
   return { x: p.x + (c.x - p.x) * t, y: p.y + (c.y - p.y) * t };
 }
@@ -129,16 +129,16 @@ function drawFoodAt(cx, cy, size, now) {
   });
 }
 
-// Draws the eyes at two screen points. k is the size of one cell in pixels.
-function drawEyes(eyes, k, now) {
-  const style = data.custom.eyes;
+// Draws snake s's eyes at two screen points. k is the size of one cell in pixels.
+function drawEyes(s, eyes, k, now) {
+  const style = s.look.eyes;
   const dark = "#141019";
   ctx.fillStyle = ctx.strokeStyle = dark;
   ctx.lineWidth = k * 0.06;
   ctx.lineCap = "round";
   const sorted = [...eyes].sort((a, b) => a.x - b.x);
 
-  if (S.over) {
+  if (!s.alive) {
     const r = k * 0.08;
     for (const e of eyes) {
       ctx.beginPath();
@@ -188,6 +188,19 @@ function drawEyes(eyes, k, now) {
       });
     }
   }
+}
+
+// Name tag above a snake's head in multiplayer.
+function drawName(s, x, y, k) {
+  if (!isMulti()) return;
+  ctx.font = `800 ${Math.max(10, k * 0.42)}px system-ui, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "bottom";
+  ctx.lineWidth = Math.max(2, k * 0.1);
+  ctx.strokeStyle = "rgba(0,0,0,.75)";
+  ctx.strokeText(s.look.name, x, y);
+  ctx.fillStyle = s.look.rainbow ? "#fff" : s.look.head;
+  ctx.fillText(s.look.name, x, y);
 }
 
 function render(now) {

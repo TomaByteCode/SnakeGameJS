@@ -1,10 +1,8 @@
 "use strict";
 // Keyboard, swipe, tap, d-pad and button controls.
 
-const KEYMAP = {
-  ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down",
-  ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
-};
+const WASD = { KeyW: "up", KeyS: "down", KeyA: "left", KeyD: "right" };
+const ARROWS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
 const ROTATE = { up: "left", left: "down", down: "right", right: "up" };
 
 const isPlaying = () => document.body.classList.contains("playing");
@@ -26,9 +24,12 @@ addEventListener("keydown", (e) => {
     }
     return;
   }
-  if (KEYMAP[e.code]) {
+  const local2 = S && S.kind === "local2";
+  if (WASD[e.code] || ARROWS[e.code]) {
     e.preventDefault();
-    turn(screenToGrid(KEYMAP[e.code]));
+    // In 2-player mode WASD is player 1 and the arrows are player 2.
+    const player = local2 && ARROWS[e.code] ? "p2" : "p1";
+    turn(screenToGrid(WASD[e.code] || ARROWS[e.code]), player);
   } else if (e.code === "Space" || e.code === "KeyP") {
     e.preventDefault();
     if (S.over) newGame();
@@ -42,42 +43,57 @@ addEventListener("keydown", (e) => {
   }
 });
 
-// Swipe anywhere on the board, or tap the left/right half in tap mode.
+// Swipe on the board, or tap the left/right half in tap mode.
+// In 2-player mode the left half is player 1 and the right half is player 2.
 const stage = $("#frame");
-let touch = null;
+const touches = new Map();
+const touchPlayer = (x) => {
+  if (!S || S.kind !== "local2") return "p1";
+  const box = stage.getBoundingClientRect();
+  return x < box.left + box.width / 2 ? "p1" : "p2";
+};
+const tapMode = () => data.custom.control === "tap" && !(S && S.kind === "local2");
+
 stage.addEventListener("touchstart", (e) => {
   if (!isPlaying() || e.target.closest("button")) return;
-  const t = e.touches[0];
-  touch = { x: t.clientX, y: t.clientY, moved: false };
+  for (const t of e.changedTouches) touches.set(t.identifier, { x: t.clientX, y: t.clientY, moved: false, player: touchPlayer(t.clientX) });
 }, { passive: true });
 
 stage.addEventListener("touchmove", (e) => {
-  if (!touch) return;
+  if (!touches.size) return;
   e.preventDefault();
-  if (data.custom.control === "tap") return;
-  const t = e.touches[0];
-  const dx = t.clientX - touch.x;
-  const dy = t.clientY - touch.y;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) > 22) {
-    turn(screenToGrid(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up"));
-    buzz(8);
-    touch = { x: t.clientX, y: t.clientY, moved: true };
+  if (tapMode()) return;
+  for (const t of e.changedTouches) {
+    const start = touches.get(t.identifier);
+    if (!start) continue;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 22) {
+      turn(screenToGrid(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up"), start.player);
+      buzz(8);
+      touches.set(t.identifier, { ...start, x: t.clientX, y: t.clientY, moved: true });
+    }
   }
 }, { passive: false });
 
-stage.addEventListener("touchend", () => {
-  if (touch && !touch.moved && data.custom.control === "tap") {
-    const box = stage.getBoundingClientRect();
-    turnRelative(touch.x < box.left + box.width / 2 ? "left" : "right");
-    buzz(8);
+function endTouch(e) {
+  for (const t of e.changedTouches) {
+    const start = touches.get(t.identifier);
+    touches.delete(t.identifier);
+    if (start && !start.moved && tapMode()) {
+      const box = stage.getBoundingClientRect();
+      turnRelative(start.x < box.left + box.width / 2 ? "left" : "right");
+      buzz(8);
+    }
   }
-  touch = null;
-});
+}
+stage.addEventListener("touchend", endTouch);
+stage.addEventListener("touchcancel", endTouch);
 
 $$("[data-dir]").forEach((b) => {
   b.addEventListener("pointerdown", (e) => {
     e.preventDefault();
-    turn(screenToGrid(b.dataset.dir));
+    turn(screenToGrid(b.dataset.dir), b.closest("[data-player]").dataset.player);
     buzz(8);
   });
 });
@@ -98,6 +114,7 @@ $("#homeBtn").addEventListener("click", () => toMenu());
 $("#pauseBtn").addEventListener("click", () => togglePause());
 $("#viewBtn").addEventListener("click", () => toggleView());
 $("#map").addEventListener("input", () => { if (!isPlaying()) newGame(true); });
+$("#mode").addEventListener("input", () => { data.last.mode = $("#mode").value; persist(); });
 $("#muteBtn").addEventListener("click", () => {
   data.muted = !data.muted;
   persist();
@@ -110,5 +127,5 @@ $("#fsBtn").addEventListener("click", () => {
 
 // Pause when the page is hidden, like switching apps on a phone.
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && S && S.running && !S.paused && !S.demo) togglePause(true);
+  if (document.hidden && S && S.running && !S.paused && !S.demo && S.kind !== "online") togglePause(true);
 });

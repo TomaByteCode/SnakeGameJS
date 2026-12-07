@@ -28,11 +28,12 @@
 <main class="layout">
   <section class="stage-wrap">
     <div class="hud play-only">
-      <span class="chip">★ <b id="scoreText">0</b></span>
-      <span class="chip">◆ Lv <b id="levelText">1</b></span>
-      <span class="chip">⚡ <b id="comboText">x1</b></span>
+      <span class="chip solo-hud">★ <b id="scoreText">0</b></span>
+      <span class="chip solo-hud">◆ Lv <b id="levelText">1</b></span>
+      <span class="chip solo-hud">⚡ <b id="comboText">x1</b></span>
+      <span id="mpBoard" class="mp-board"></span>
       <span class="chip power" id="powerText" hidden></span>
-      <div class="bar" title="Next level"><i id="progBar"></i></div>
+      <div class="bar solo-hud" title="Next level"><i id="progBar"></i></div>
     </div>
     <div class="stage" id="frame">
       <canvas id="board" aria-label="Snake game board"></canvas>
@@ -43,11 +44,19 @@
         <div id="ovBtns"></div>
       </div>
     </div>
-    <div class="pad" id="pad" role="group" aria-label="Direction controls">
-      <button class="u" data-dir="up" aria-label="Up">▲</button>
-      <button class="l" data-dir="left" aria-label="Left">◀</button>
-      <button class="d" data-dir="down" aria-label="Down">▼</button>
-      <button class="r" data-dir="right" aria-label="Right">▶</button>
+    <div class="pads">
+      <div class="pad" id="pad" data-player="p1" role="group" aria-label="Player 1 direction controls">
+        <button class="u" data-dir="up" aria-label="Up">▲</button>
+        <button class="l" data-dir="left" aria-label="Left">◀</button>
+        <button class="d" data-dir="down" aria-label="Down">▼</button>
+        <button class="r" data-dir="right" aria-label="Right">▶</button>
+      </div>
+      <div class="pad p2" id="pad2" data-player="p2" role="group" aria-label="Player 2 direction controls">
+        <button class="u" data-dir="up" aria-label="Up">▲</button>
+        <button class="l" data-dir="left" aria-label="Left">◀</button>
+        <button class="d" data-dir="down" aria-label="Down">▼</button>
+        <button class="r" data-dir="right" aria-label="Right">▶</button>
+      </div>
     </div>
     <p class="tap-hint muted play-only">Tap the left or right half of the board to turn.</p>
   </section>
@@ -61,9 +70,29 @@
     </nav>
 
     <section data-panel="play">
+      <div class="field"><span>Players</span>
+        <div class="seg" id="playersSeg"><button data-v="solo">🐍 Solo</button><button data-v="local2">👥 2P</button><button data-v="bots">🤖 Bots</button><button data-v="online">🌐 Online</button></div>
+      </div>
+      <p class="muted only-local2 tight-top">Same device. Player 1: WASD · Player 2: arrow keys. On touch screens each player gets a d-pad and swipes on their half of the board.</p>
+      <label class="field only-bots"><span>How many bots</span>
+        <select id="botCount"><option value="1">1 bot</option><option value="2">2 bots</option><option value="3">3 bots</option></select>
+      </label>
+      <div class="online-box only-online">
+        <div id="netIdle">
+          <button id="hostBtn" class="wide">➕ Create a room</button>
+          <div class="join-row"><input type="text" id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code" /><button id="joinBtn">Join</button></div>
+        </div>
+        <div id="netRoom" hidden>
+          <p class="room-line">Room <b id="roomCode" class="code"></b> <button id="copyBtn" class="small">📋 Copy invite link</button></p>
+          <ul id="lobbyList" class="lobby"></ul>
+          <button id="leaveBtn" class="small">Leave room</button>
+        </div>
+        <p id="netStatus" class="muted" role="status"></p>
+      </div>
+      <p class="muted only-multi tight-top">Crash into anyone and you're out. Dead snakes turn into food lol. Last snake alive wins +10 🪙.</p>
       <label class="field"><span>Speed</span><select id="difficulty"></select></label>
       <label class="field"><span>Map</span><select id="map"></select></label>
-      <label class="field"><span>Mode</span><select id="mode"></select></label>
+      <label class="field only-solo"><span>Mode</span><select id="mode"></select></label>
       <div class="field"><span>View</span>
         <div class="seg" data-seg="view"><button data-v="2d">🟩 2D</button><button data-v="3d">🧊 3D</button></div>
       </div>
@@ -164,6 +193,7 @@
 <script src="src/sound.js"></script>
 <script src="src/game.js"></script>
 <script src="src/ai.js"></script>
+<script src="src/net.js"></script>
 <script src="src/render.js"></script>
 <script src="src/render2d.js"></script>
 <script src="src/render3d.js"></script>

@@ -1,90 +1,436 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Snake Game</title>
-    <link rel="stylesheet" href="assets/styles/main.css" />
-  </head>
-  <body>
-    <main id="gameContainer">
-      <section class="panel intro" aria-labelledby="gameTitle">
-        <div class="game-mark" aria-hidden="true">▦</div>
-        <h1 id="gameTitle">SnakeGame<span>JS</span></h1>
-        <div id="startScreen">
-          <label for="difficulty">Difficulty</label>
-          <select id="difficulty">
-            <option value="veryEasy">Very easy</option>
-            <option value="easy">Easy</option>
-            <option value="normal" selected>Normal</option>
-            <option value="hard">Hard</option>
-            <option value="veryHard">Very hard</option>
-          </select>
-          <label for="map">Map</label>
-          <select id="map">
-            <option value="classic" selected>Classic (20 × 20)</option>
-            <option value="compact">Compact (16 × 16)</option>
-            <option value="pillars">Pillars (24 × 24)</option>
-          </select>
-          <button id="startBtn" class="primary"><span aria-hidden="true">▶</span> Play</button>
-          <button id="shopBtn">Shop</button>
-        </div>
-        <button id="menuBtn" hidden>Back to menu</button>
-        <p class="controls">Move with arrow keys, WASD, or the on-screen arrows.</p>
-        <p class="wallet">Coins <strong id="coinText">0</strong></p>
-        <details class="rules">
-          <summary>How to play</summary>
-          <p>Eat apples to grow. Avoid walls, obstacles, and your tail. Every five apples advances a level.</p>
-        </details>
-      </section>
-      <div class="panel board-preview" aria-hidden="true">
-        <div class="board-surface">
-          <canvas id="previewBoard" width="250" height="250"></canvas>
-        </div>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Snake Game</title>
+<style>
+:root{color-scheme:dark;--text:#fbf1ff;--muted:#d3c3df;--pink:#ffa6db;--line:#d9b9eb55;--pad:clamp(1rem,2.4vw,2rem)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:clamp(.75rem,4vw,3rem);color:var(--text);font-family:"Courier New",monospace;
+background:radial-gradient(ellipse at 82% 105%,#55528b66,transparent 46%),radial-gradient(ellipse at 0% 20%,#55528b55,transparent 32%),linear-gradient(148deg,transparent 36%,#be529266 45%,#fb91ca 48%,transparent 49%),linear-gradient(160deg,transparent 69%,#8d5b9f88 78%,transparent 79%),#211c2c;background-attachment:fixed}
+#app{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr) minmax(0,.8fr);grid-template-areas:"intro board stats";gap:clamp(.75rem,2vw,1.5rem);width:min(100%,80rem)}
+.panel{min-width:0;padding:var(--pad);border:1px solid var(--line);border-radius:clamp(1rem,2vw,1.75rem);background:linear-gradient(145deg,#a996bf38,#25223499 55%,#79558166);box-shadow:inset 0 1px 0 #f7ddff44,0 1rem 2.5rem #13101c55;backdrop-filter:blur(18px)}
+.intro{grid-area:intro;text-align:center;align-content:center}
+.mark{font-size:2.4rem;color:var(--pink)}
+h1{margin:.6rem 0 1.2rem;font-size:clamp(1.05rem,2.4vw,1.8rem)}h1 span{color:var(--pink)}
+label{display:block;text-align:left;margin:.6rem 0 .25rem;color:var(--muted);font-size:.85rem}
+select,button{width:100%;font:inherit;color:var(--text);background:#2c2539cc;border:1px solid var(--line);border-radius:.8rem;padding:.6rem .8rem}
+button{cursor:pointer;margin-top:.6rem;font-weight:bold}button:hover:not(:disabled){border-color:var(--pink)}button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:linear-gradient(135deg,#ff8fcf,#b57be0);color:#211c2c;border:0}
+.muted{color:var(--muted);font-size:.8rem}
+.board{grid-area:board;display:grid;gap:.6rem;align-content:start}
+.frame{position:relative;border-radius:1rem;overflow:hidden;border:2px solid var(--line);touch-action:none;aspect-ratio:1}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#overlay{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#171322c8;gap:.4rem;padding:1rem}
+#overlay[hidden]{display:none}#overlay h2{margin:0;font-size:clamp(1.4rem,4vw,2.4rem);color:var(--pink)}
+.row{display:flex;gap:.5rem}.row button{margin-top:0}
+.pad{display:none;grid-template-columns:repeat(3,3.4rem);grid-template-rows:repeat(2,3.4rem);gap:.4rem;justify-content:center}
+.pad button{margin:0;font-size:1.3rem;padding:0}.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+@media (pointer:coarse){.pad{display:grid}}
+.stats{grid-area:stats}
+dl{margin:0;display:grid;gap:.7rem}dl div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:.4rem}dt{color:var(--muted)}dd{margin:0;font-weight:bold}
+progress{width:100%;accent-color:var(--pink)}
+#powerText{min-height:1.4em;color:#ffe27a}
+#toast{position:fixed;left:50%;top:1rem;transform:translateX(-50%);background:#2c2539;border:1px solid var(--pink);padding:.6rem 1rem;border-radius:.8rem;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+#toast.show{opacity:1}
+dialog{max-width:min(34rem,92vw);color:var(--text);background:#241e30;border:1px solid var(--line);border-radius:1.2rem;padding:1.4rem}
+dialog::backdrop{background:#0009}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.6rem}
+.item{border:1px solid var(--line);border-radius:.8rem;padding:.6rem;text-align:center}.item h4{margin:.3rem 0}
+.swatch{height:2.2rem;border-radius:.5rem}
+kbd{border:1px solid var(--line);border-radius:.3rem;padding:0 .3rem}
+@media (max-width:900px){#app{grid-template-columns:1fr;grid-template-areas:"board" "stats" "intro"}body.menu #app{grid-template-areas:"intro" "board" "stats"}}
+</style>
+</head>
+<body class="menu">
+<main id="app">
+  <section class="panel intro">
+    <div class="mark">▦</div>
+    <h1>SnakeGame<span>JS</span></h1>
+    <div id="menu">
+      <label for="difficulty">Difficulty</label>
+      <select id="difficulty">
+        <option value="veryEasy">Very easy</option><option value="easy">Easy</option>
+        <option value="normal" selected>Normal</option><option value="hard">Hard</option>
+        <option value="veryHard">Very hard</option><option value="insane">INSANE lol</option>
+      </select>
+      <label for="map">Map</label>
+      <select id="map">
+        <option value="classic">Classic (20×20)</option><option value="compact">Compact (16×16)</option>
+        <option value="pillars">Pillars (24×24)</option><option value="portal">Portal – walls wrap (20×20)</option>
+        <option value="maze">Maze (24×24)</option><option value="chaos">Chaos – random rocks (22×22)</option>
+      </select>
+      <label for="mode">Mode</label>
+      <select id="mode">
+        <option value="normal">Normal</option>
+        <option value="zen">Zen – no death, just vibes</option>
+        <option value="chill">Chill – no speed-up</option>
+        <option value="banana">Banana mode – controls flip lol</option>
+      </select>
+      <button id="startBtn" class="primary">▶ Play</button>
+      <div class="row" style="margin-top:.6rem">
+        <button id="shopBtn">Shop</button>
+        <button id="muteBtn" aria-pressed="false">🔊 Sound</button>
       </div>
-      <div id="playScreen" hidden>
-        <div class="panel active-board">
-          <div class="board-surface canvas-frame">
-            <canvas id="gameBoard" width="500" height="500" aria-label="Snake game board"></canvas>
-          </div>
-          <div class="mobile-controls" role="group" aria-label="Direction controls">
-            <button data-direction="38" class="direction-up" aria-label="Move up">↑</button>
-            <button data-direction="37" class="direction-left" aria-label="Move left">←</button>
-            <button data-direction="40" class="direction-down" aria-label="Move down">↓</button>
-            <button data-direction="39" class="direction-right" aria-label="Move right">→</button>
-          </div>
-        </div>
-        <button id="resetBtn"><span aria-hidden="true">↻</span> Reset</button>
-        <button id="pauseBtn" aria-pressed="false">Pause</button>
-      </div>
-      <section class="panel stats" aria-label="Game scores">
-        <dl>
-          <div>
-            <dt><span aria-hidden="true">♛</span> High score</dt>
-            <dd id="highScoreText">0</dd>
-          </div>
-          <div>
-            <dt><span aria-hidden="true">★</span> Score</dt>
-            <dd id="scoreText">0</dd>
-          </div>
-          <div>
-            <dt><span aria-hidden="true">◆</span> Level</dt>
-            <dd id="levelText">1</dd>
-          </div>
-        </dl>
-        <div class="level-progress">
-          <label for="levelProgress">Next level</label>
-          <span id="levelProgressText">0 / 5 apples</span>
-          <progress id="levelProgress" max="5" value="0"></progress>
-        </div>
-      </section>
-    </main>
-    <dialog id="shopDialog" aria-labelledby="shopTitle">
-      <h2 id="shopTitle">Board themes</h2>
-      <p id="shopStatus" role="status"></p>
-      <div id="shopItems"></div>
-      <button id="closeShopBtn">Close</button>
-    </dialog>
-    <script type="module" src="src/main.js"></script>
-  </body>
+    </div>
+    <button id="menuBtn" hidden>Back to menu</button>
+    <p class="muted">Move: arrows / WASD / swipe. Pause: <kbd>Space</kbd> or <kbd>P</kbd>. Restart: <kbd>R</kbd>.</p>
+    <p>Coins <strong id="coinText">0</strong> 🪙</p>
+    <details class="muted" style="text-align:left">
+      <summary>How to play</summary>
+      <p>Eat 🍎 apples to grow (+1 coin). Every 5 apples is a level and you get faster.</p>
+      <p>Bonus stuff spawns sometimes:<br>⭐ Golden apple: +5 pts, +5 coins<br>🐢 Slow-mo for 6s<br>👻 Ghost: pass through yourself and rocks for 6s<br>✂️ Scissors: cuts your tail in half<br>💣 Bomb: don't eat it lol</p>
+      <p>Combos: eat apples quickly for a multiplier.</p>
+    </details>
+  </section>
+
+  <section class="panel board">
+    <div class="frame" id="frame">
+      <canvas id="board" width="500" height="500" aria-label="Snake game board"></canvas>
+      <div id="overlay"><h2 id="ovTitle">Ready?</h2><p id="ovText" class="muted">Pick settings and hit Play.</p></div>
+    </div>
+    <div id="playBtns" class="row" hidden>
+      <button id="pauseBtn">⏸ Pause</button><button id="resetBtn">↻ Restart</button>
+    </div>
+    <div class="pad" id="pad" hidden>
+      <button class="u" data-dir="up" aria-label="Up">↑</button><button class="l" data-dir="left" aria-label="Left">←</button>
+      <button class="d" data-dir="down" aria-label="Down">↓</button><button class="r" data-dir="right" aria-label="Right">→</button>
+    </div>
+  </section>
+
+  <section class="panel stats">
+    <dl>
+      <div><dt>♛ High score</dt><dd id="highText">0</dd></div>
+      <div><dt>★ Score</dt><dd id="scoreText">0</dd></div>
+      <div><dt>◆ Level</dt><dd id="levelText">1</dd></div>
+      <div><dt>⚡ Combo</dt><dd id="comboText">x1</dd></div>
+      <div><dt>📏 Length</dt><dd id="lenText">5</dd></div>
+    </dl>
+    <label for="progress">Next level <span id="progText">0 / 5</span></label>
+    <progress id="progress" max="5" value="0"></progress>
+    <p id="powerText"></p>
+    <h3 style="font-size:1rem">🏆 Achievements <span id="achCount" class="muted"></span></h3>
+    <ul id="achList" class="muted" style="padding-left:1.1rem;margin:0"></ul>
+  </section>
+</main>
+
+<dialog id="shop">
+  <h2 style="margin-top:0">Shop · <span id="shopCoins">0</span> 🪙</h2>
+  <p id="shopStatus" class="muted"></p>
+  <h3>Snake skins</h3><div class="grid" id="skinItems"></div>
+  <h3>Board themes</h3><div class="grid" id="themeItems"></div>
+  <button id="closeShop">Close</button>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+// ---------- config ----------
+const U = 25, APPLES_PER_LEVEL = 5;
+const SPEEDS = { veryEasy:150, easy:105, normal:75, hard:55, veryHard:40, insane:28 };
+const MAPS = {
+  classic:{size:20,rocks:[]}, compact:{size:16,rocks:[]},
+  pillars:{size:24,rocks:[[7,7],[7,8],[7,9],[7,10],[16,13],[16,14],[16,15],[16,16]]},
+  portal:{size:20,rocks:[],wrap:true},
+  maze:{size:24,rocks:(()=>{const r=[];for(let i=4;i<20;i++){if(i<10||i>13){r.push([i,7],[i,16]);}}for(let i=10;i<14;i++)r.push([6,i],[17,i]);return r})()},
+  chaos:{size:22,rocks:"random"},
+};
+const SKINS = [
+  {id:"lilac",name:"Lilac",price:0,body:"#be91dd",head:"#e4b9f5",edge:"#8f6aab"},
+  {id:"mint",name:"Mint",price:10,body:"#7fe0b0",head:"#b8f5d6",edge:"#3f9c72"},
+  {id:"lava",name:"Lava",price:20,body:"#ff7043",head:"#ffb74d",edge:"#b23c17"},
+  {id:"gold",name:"Gold drip",price:40,body:"#f6c945",head:"#fff09a",edge:"#a77f12"},
+  {id:"rainbow",name:"Rainbow 🌈",price:60,rainbow:true,edge:"#ffffff88"},
+  {id:"noodle",name:"Noodle lol",price:30,body:"#f3e3a0",head:"#fff5cc",edge:"#c2a85a",noodle:true},
+];
+const THEMES = [
+  {id:"classic",name:"Classic",price:0,a:"#2a2338",b:"#2f2740",rock:"#665773"},
+  {id:"ocean",name:"Ocean",price:15,a:"#123049",b:"#163857",rock:"#3e6b8a"},
+  {id:"sunset",name:"Sunset",price:25,a:"#3d1e33",b:"#45223a",rock:"#a05a5a"},
+  {id:"grass",name:"Grass",price:20,a:"#2c5e2e",b:"#326b34",rock:"#6b5a3c"},
+  {id:"void",name:"The Void",price:35,a:"#050507",b:"#0a0a0f",rock:"#333"},
+];
+const ACHIEVEMENTS = [
+  ["first","First bite",s=>s.score>=1],["ten","Double digits",s=>s.score>=10],
+  ["fifty","Absolute unit (50)",s=>s.score>=50],["lvl5","Level 5",s=>s.level>=5],
+  ["combo5","Combo x5",s=>s.combo>=5],["gold","Golden boy",s=>s.goldEaten>=1],
+  ["bomb","Ate a bomb lol",s=>s.bombEaten],["long","Long boi (30)",s=>s.snake.length>=30],
+  ["insane","Survived INSANE to 10",s=>s.diff==="insane"&&s.score>=10],["banana","Banana master (10)",s=>s.mode==="banana"&&s.score>=10],
+];
+
+// ---------- storage ----------
+const KEY = "snakeGameSave";
+let storageOk = true;
+const save0 = { coins:0, skins:["lilac"], themes:["classic"], skin:"lilac", theme:"classic", high:{}, ach:[], muted:false };
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY)) || {};
+    const oldWallet = JSON.parse(localStorage.getItem("snakeGameWallet") || "null"); // migrate old version
+    const oldHigh = Number(localStorage.getItem("snakeGameHighScore")) || 0;
+    const d = {...save0, ...s};
+    if (!s.coins && oldWallet?.coins) { d.coins = oldWallet.coins; d.themes = [...new Set(["classic",...(oldWallet.owned||[])])]; }
+    if (oldHigh && !d.high.any) d.high.any = oldHigh;
+    if (!Number.isSafeInteger(d.coins) || d.coins < 0) d.coins = 0;
+    return d;
+  } catch { storageOk = false; return structuredClone(save0); }
+}
+const data = load();
+function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch{ storageOk=false; } }
+
+// ---------- dom ----------
+const $ = s => document.querySelector(s);
+const cv = $("#board"), ctx = cv.getContext("2d");
+const ui = { score:$("#scoreText"), high:$("#highText"), level:$("#levelText"), combo:$("#comboText"), len:$("#lenText"),
+  prog:$("#progress"), progText:$("#progText"), power:$("#powerText"), coins:$("#coinText"), ov:$("#overlay"), ovT:$("#ovTitle"), ovP:$("#ovText") };
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("show"),1800); }
+
+// ---------- sound ----------
+let ac;
+function beep(freq=660, dur=.12, type="sine", vol=.06){
+  if (data.muted) return;
+  try { ac ||= new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol,ac.currentTime); g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime+dur);
+  } catch {}
+}
+const sfx = { apple:()=>beep(660), gold:()=>{beep(880);setTimeout(()=>beep(1320),80)}, power:()=>beep(520,.25,"triangle"),
+  die:()=>{beep(200,.3,"sawtooth",.08);setTimeout(()=>beep(120,.4,"sawtooth",.08),150)}, level:()=>[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.1,"square",.04),i*90)),
+  boom:()=>beep(60,.5,"sawtooth",.12) };
+
+// ---------- game state ----------
+const DIRS = { up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} };
+const FLIP = { up:"down", down:"up", left:"right", right:"left" };
+let S = null, timer = null, particles = [], shake = 0;
+
+function newGame(){
+  const diff=$("#difficulty").value, mapName=$("#map").value, mode=$("#mode").value, map=MAPS[mapName];
+  let rocks = map.rocks;
+  if (rocks === "random") { rocks=[]; for(let i=0;i<22;i++){ const x=2+Math.floor(Math.random()*(map.size-4)), y=3+Math.floor(Math.random()*(map.size-5)); rocks.push([x,y]); } }
+  S = { diff, mapName, mode, size:map.size, wrap:!!map.wrap, rocks:rocks.map(([x,y])=>({x,y})),
+    snake:[4,3,2,1,0].map(x=>({x,y:1})), dir:DIRS.right, queue:[], items:[], score:0, apples:0, level:1,
+    combo:1, lastEat:0, goldEaten:0, bombEaten:false, running:true, paused:false, over:false, power:null, powerUntil:0, tick:0 };
+  S.food = freeCell();
+  cv.width = cv.height = S.size*U;
+  ui.ov.hidden = true; setPauseLabel();
+  updateUI(); clearTimeout(timer); loop();
+}
+function cellKey(c){ return c.x+","+c.y; }
+function freeCell(){
+  const used = new Set([...S.snake, ...S.rocks, ...S.items, ...(S.food?[S.food]:[])].map(cellKey)), free=[];
+  for(let y=0;y<S.size;y++) for(let x=0;x<S.size;x++) if(!used.has(x+","+y)) free.push({x,y});
+  return free.length ? free[Math.floor(Math.random()*free.length)] : null;
+}
+function delay(){
+  let d = SPEEDS[S.diff]; if (S.mode!=="chill") d -= (S.level-1)*5;
+  d = Math.max(22, d); if (S.power==="slow") d *= 1.8; return d;
+}
+function loop(){ if(!S.running||S.paused) return; timer=setTimeout(()=>{ step(); draw(); loop(); }, delay()); }
+
+function turn(name){
+  if (!S || !S.running || S.paused) return;
+  if (S.mode==="banana") name = FLIP[name];
+  const last = S.queue.length ? S.queue[S.queue.length-1] : S.dir, d = DIRS[name];
+  if (d.x === -last.x && d.y === -last.y) return;
+  if (d === last || S.queue.length >= 2) return;
+  S.queue.push(d);
+}
+
+function step(){
+  S.tick++;
+  if (S.queue.length) S.dir = S.queue.shift();
+  if (S.power && performance.now() > S.powerUntil) { S.power = null; ui.power.textContent=""; }
+  let head = { x:S.snake[0].x+S.dir.x, y:S.snake[0].y+S.dir.y };
+  const out = head.x<0||head.y<0||head.x>=S.size||head.y>=S.size;
+  if (out && (S.wrap || S.mode==="zen")) { head.x=(head.x+S.size)%S.size; head.y=(head.y+S.size)%S.size; }
+  else if (out) return die("Hit the wall");
+  const ghost = S.power==="ghost";
+  const willEat = S.food && head.x===S.food.x && head.y===S.food.y;
+  const body = willEat ? S.snake : S.snake.slice(0,-1);
+  if (!ghost && S.mode!=="zen") {
+    if (body.some(p=>p.x===head.x&&p.y===head.y)) return die("Ate yourself lol");
+    if (S.rocks.some(p=>p.x===head.x&&p.y===head.y)) return die("Bonk. Rock.");
+  }
+  S.snake.unshift(head);
+
+  if (willEat) eatApple(head); else S.snake.pop();
+
+  const idx = S.items.findIndex(i=>i.x===head.x&&i.y===head.y);
+  if (idx>=0) { const it=S.items.splice(idx,1)[0]; useItem(it); if(!S.running) return; }
+  S.items = S.items.filter(i=>S.tick<i.expires);
+  if (S.items.length<2 && Math.random()<0.03) spawnItem();
+  if (S.combo>1 && performance.now()-S.lastEat>3500) S.combo=1;
+  updateUI();
+}
+function eatApple(head){
+  const now=performance.now();
+  S.combo = now-S.lastEat<3500 ? Math.min(S.combo+1,10) : 1; S.lastEat=now;
+  addScore(S.combo); S.apples++; earn(1);
+  sfx.apple(); burst(head,"#ff437c");
+  const lvl = Math.floor(S.apples/APPLES_PER_LEVEL)+1;
+  if (lvl>S.level){ S.level=lvl; sfx.level(); toast("Level "+lvl+"! Faster now 😈"); }
+  S.food = freeCell();
+  if (!S.food) die("You literally filled the board. GG.", true);
+}
+function spawnItem(){
+  const c=freeCell(); if(!c) return;
+  const r=Math.random(), type = r<.28?"gold":r<.48?"slow":r<.66?"ghost":r<.8?"scissors":"bomb";
+  S.items.push({...c, type, expires:S.tick+90});
+}
+function useItem(it){
+  burst(it, it.type==="bomb"?"#ff8800":"#ffe27a");
+  switch(it.type){
+    case "gold": S.goldEaten++; addScore(5); earn(5); sfx.gold(); toast("⭐ Golden apple! +5"); break;
+    case "slow": setPower("slow","🐢 Slow-mo"); break;
+    case "ghost": setPower("ghost","👻 Ghost mode"); break;
+    case "scissors": if(S.snake.length>6){ S.snake.length=Math.max(3,Math.ceil(S.snake.length/2)); } sfx.power(); toast("✂️ Snip snip"); break;
+    case "bomb": S.bombEaten=true; sfx.boom(); shake=15;
+      if (S.mode==="zen" || S.power==="ghost") { S.snake.length=Math.max(3,S.snake.length-5); toast("💣 Ouch, lost 5"); }
+      else die("You ate a bomb. Why? lol"); break;
+  }
+}
+function setPower(p,label){ S.power=p; S.powerUntil=performance.now()+6000; ui.power.textContent=label+" active!"; sfx.power(); toast(label); }
+function addScore(n){ S.score+=n; const k=hiKey(); if(S.score>(data.high[k]||0)){ data.high[k]=S.score; persist(); } }
+function earn(n){ data.coins+=n; persist(); }
+function hiKey(){ return S.diff+"/"+S.mapName+"/"+S.mode; }
+
+function die(reason, win=false){
+  S.running=false; S.over=true; clearTimeout(timer);
+  if(!win){ sfx.die(); shake=12; }
+  checkAch(); updateUI(); draw();
+  const hi = data.high[hiKey()]||0;
+  ui.ovT.textContent = win?"YOU WIN 🎉":"Game Over!";
+  ui.ovP.innerHTML = `${reason}<br>Score <b>${S.score}</b> · Best <b>${hi}</b>${S.score>=hi&&S.score>0?" 🎉 NEW BEST":""}<br><span class="muted">Press R or Restart</span>`;
+  ui.ov.hidden=false;
+  // shake animation for a bit after death
+  let n=0; const a=()=>{ draw(); if(++n<20) requestAnimationFrame(a); }; a();
+}
+
+// ---------- UI ----------
+function updateUI(){
+  ui.coins.textContent = data.coins;
+  if(!S){ ui.high.textContent = Math.max(0,...Object.values(data.high)); return; }
+  ui.score.textContent=S.score; ui.level.textContent=S.level; ui.combo.textContent="x"+S.combo; ui.len.textContent=S.snake.length;
+  ui.high.textContent=data.high[hiKey()]||0;
+  const a=S.apples%APPLES_PER_LEVEL; ui.prog.value=a; ui.progText.textContent=a+" / "+APPLES_PER_LEVEL;
+  checkAch();
+}
+function checkAch(){
+  if(S) for(const [id,name,test] of ACHIEVEMENTS) if(!data.ach.includes(id) && test(S)){ data.ach.push(id); persist(); toast("🏆 "+name); beep(990,.2,"triangle"); }
+  const list=$("#achList"); list.replaceChildren();
+  for(const [id,name] of ACHIEVEMENTS){ const li=document.createElement("li"); const got=data.ach.includes(id); li.textContent=(got?"✅ ":"🔒 ")+name; if(got) li.style.color="var(--text)"; list.append(li); }
+  $("#achCount").textContent=`(${data.ach.length}/${ACHIEVEMENTS.length})`;
+}
+
+// ---------- rendering ----------
+const APPLE=[".....gg.","....gg..","...g....",".rr.rr..","rhrrrrd.","rrrrrrd.",".rrrrd..","..dd.d.."];
+const APPLE_C={g:"#91df93",r:"#ff437c",h:"#ffd5e5",d:"#bb2657"};
+function theme(){ return THEMES.find(t=>t.id===data.theme)||THEMES[0]; }
+function skin(){ return SKINS.find(t=>t.id===data.skin)||SKINS[0]; }
+function drawBoard(c,size){
+  const t=theme();
+  for(let y=0;y<size;y++) for(let x=0;x<size;x++){ c.fillStyle=(x+y)%2?t.a:t.b; c.fillRect(x*U,y*U,U,U); }
+}
+function seg(c,p,fill,edge,r=4){ c.beginPath(); c.roundRect(p.x*U+2,p.y*U+2,U-4,U-4,r); c.fillStyle=fill; c.strokeStyle=edge; c.fill(); c.stroke(); }
+function drawApple(c,f){ const px=3,o=Math.floor((U-24)/2); APPLE.forEach((row,y)=>[...row].forEach((p,x)=>{ if(p==="."){return} c.fillStyle=APPLE_C[p]; c.fillRect(f.x*U+o+x*px,f.y*U+o+y*px,px,px); })); }
+function drawSnake(c,snake,t=0){
+  const sk=skin(), ghost=S&&S.power==="ghost";
+  c.save(); if(ghost) c.globalAlpha=.5+.2*Math.sin(t/3);
+  snake.forEach((p,i)=>{
+    if(i===0) return;
+    const col = sk.rainbow ? `hsl(${(i*18+t*8)%360} 80% 65%)` : sk.body;
+    seg(c,p,col,sk.edge, sk.noodle?10:4);
+  });
+  const [h,n]=snake; seg(c,h,sk.rainbow?`hsl(${(t*8)%360} 90% 75%)`:sk.head,sk.edge,sk.noodle?10:4);
+  const ang=Math.atan2(h.y-(n?n.y:h.y), h.x-(n?n.x:h.x-1));
+  c.translate(h.x*U+U/2,h.y*U+U/2); c.rotate(ang); c.fillStyle="#21182b";
+  c.fillRect(3,-6,4,4); c.fillRect(3,2,4,4);
+  if (S && S.over) { c.fillStyle="#fff"; c.font="bold 9px monospace"; c.fillText("x",3,-2); c.fillText("x",3,6); }
+  else if (t%40<3) { c.fillStyle="#ff6fa8"; c.fillRect(10,-1,6,2); } // tongue blep
+  c.restore();
+}
+const ICONS={gold:"⭐",slow:"🐢",ghost:"👻",scissors:"✂️",bomb:"💣"};
+function draw(){
+  if(!S) return;
+  const t=S.tick, W=S.size*U;
+  ctx.save(); ctx.clearRect(0,0,W,W);
+  if(shake>0){ ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake); shake*=.85; if(shake<.5) shake=0; }
+  drawBoard(ctx,S.size);
+  if(S.wrap){ ctx.strokeStyle="#7fd4ff88"; ctx.setLineDash([6,6]); ctx.lineWidth=3; ctx.strokeRect(1.5,1.5,W-3,W-3); ctx.setLineDash([]); ctx.lineWidth=1; }
+  S.rocks.forEach(r=>seg(ctx,r,theme().rock,"#00000055"));
+  if(S.food) drawApple(ctx,S.food);
+  ctx.font=`${U-6}px serif`; ctx.textAlign="center"; ctx.textBaseline="middle";
+  S.items.forEach(i=>{ const blink=i.expires-S.tick<20 && t%4<2; if(!blink) ctx.fillText(ICONS[i.type],i.x*U+U/2,i.y*U+U/2+1+Math.sin(t/3)*1.5); });
+  drawSnake(ctx,S.snake,t);
+  particles = particles.filter(p=>(p.life-=1)>0);
+  particles.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; ctx.globalAlpha=p.life/20; ctx.fillStyle=p.c; ctx.fillRect(p.x,p.y,4,4); });
+  ctx.globalAlpha=1;
+  if(S.paused){ ctx.fillStyle="#171322b0"; ctx.fillRect(0,0,W,W); ctx.fillStyle="#fff0fc"; ctx.font='bold 32px "Courier New",monospace'; ctx.fillText("Paused",W/2,W/2); }
+  ctx.restore();
+}
+function burst(cell,c){ for(let i=0;i<14;i++) particles.push({x:cell.x*U+U/2,y:cell.y*U+U/2,vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*6,life:20,c}); }
+function drawPreview(){
+  if(S && !S.over && $("#menu").hidden) return;
+  const m=MAPS[$("#map").value], size=m.size; cv.width=cv.height=size*U;
+  const fake={tick:0,power:null,over:false}; const old=S; S=null;
+  drawBoard(ctx,size);
+  (Array.isArray(m.rocks)?m.rocks:[[5,9],[12,4],[15,14],[8,16]]).forEach(([x,y])=>seg(ctx,{x,y},theme().rock,"#00000055"));
+  drawSnake(ctx,[{x:5,y:4},{x:4,y:4},{x:3,y:4},{x:2,y:4},{x:2,y:5},{x:2,y:6}],0);
+  drawApple(ctx,{x:8,y:6}); S=old; void fake;
+}
+
+// ---------- shop ----------
+function renderShop(){
+  $("#shopCoins").textContent=data.coins;
+  $("#shopStatus").textContent = storageOk ? "1 apple = 1 coin. ⭐ = 5 coins." : "Storage unavailable — progress resets when you close the page.";
+  const build=(list,owned,selKey,el)=>{
+    el.replaceChildren();
+    for(const it of list){
+      const card=document.createElement("div"); card.className="item";
+      const sw=document.createElement("div"); sw.className="swatch";
+      sw.style.background = it.rainbow ? "linear-gradient(90deg,red,orange,yellow,lime,cyan,violet)" : it.body ? `linear-gradient(90deg,${it.body},${it.head})` : `repeating-linear-gradient(45deg,${it.a} 0 10px,${it.b} 10px 20px)`;
+      const h=document.createElement("h4"); h.textContent=it.name;
+      const b=document.createElement("button"); const own=data[owned].includes(it.id), sel=data[selKey]===it.id;
+      b.textContent = sel?"Selected":own?"Use":`Buy · ${it.price} 🪙`; b.disabled = sel || (!own && data.coins<it.price);
+      b.onclick=()=>{ if(!own){ data.coins-=it.price; data[owned].push(it.id); sfx.gold(); toast("Bought "+it.name+"!"); } data[selKey]=it.id; persist(); renderShop(); updateUI(); S&&!S.running?draw():drawPreview(); };
+      card.append(sw,h,b); el.append(card);
+    }
+  };
+  build(SKINS,"skins","skin",$("#skinItems")); build(THEMES,"themes","theme",$("#themeItems"));
+}
+
+// ---------- controls ----------
+const KEYMAP={ArrowUp:"up",KeyW:"up",ArrowDown:"down",KeyS:"down",ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right"};
+addEventListener("keydown",e=>{
+  if($("#shop").open) return;
+  const playing = !$("#menu").hidden ? false : true;
+  if(!playing){ if(e.code==="Enter" && document.activeElement.tagName!=="BUTTON"){ e.preventDefault(); startGame(); } return; }
+  if(KEYMAP[e.code]){ e.preventDefault(); turn(KEYMAP[e.code]); }
+  else if(e.code==="Space"||e.code==="KeyP"){ e.preventDefault(); togglePause(); }
+  else if(e.code==="KeyR"){ newGame(); }
+  else if(e.code==="Escape"){ toMenu(); }
+});
+let touch=null; const frame=$("#frame");
+frame.addEventListener("touchstart",e=>{ const t=e.touches[0]; touch={x:t.clientX,y:t.clientY}; },{passive:true});
+frame.addEventListener("touchmove",e=>{ if(!touch) return; e.preventDefault(); const t=e.touches[0], dx=t.clientX-touch.x, dy=t.clientY-touch.y;
+  if(Math.max(Math.abs(dx),Math.abs(dy))>24){ turn(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up")); touch={x:t.clientX,y:t.clientY}; } },{passive:false});
+frame.addEventListener("touchend",()=>touch=null);
+document.querySelectorAll("[data-dir]").forEach(b=>b.addEventListener("pointerdown",e=>{ e.preventDefault(); turn(b.dataset.dir); }));
+
+function setPauseLabel(){ $("#pauseBtn").textContent = S&&S.paused ? "▶ Resume" : "⏸ Pause"; }
+function togglePause(){ if(!S||!S.running) return; S.paused=!S.paused; if(!S.paused) loop(); else clearTimeout(timer); setPauseLabel(); draw(); }
+function startGame(){ $("#menu").hidden=true; $("#menuBtn").hidden=false; $("#playBtns").hidden=false; $("#pad").hidden=false; document.body.classList.remove("menu"); newGame(); $("#startBtn").blur(); }
+function toMenu(){ clearTimeout(timer); if(S){S.running=false;} S=null; $("#menu").hidden=false; $("#menuBtn").hidden=true; $("#playBtns").hidden=true; $("#pad").hidden=true; document.body.classList.add("menu");
+  ui.ov.hidden=false; ui.ovT.textContent="Ready?"; ui.ovP.textContent="Pick settings and hit Play."; updateUI(); drawPreview(); }
+$("#startBtn").onclick=startGame; $("#menuBtn").onclick=toMenu; $("#resetBtn").onclick=()=>{ newGame(); $("#resetBtn").blur(); }; $("#pauseBtn").onclick=()=>{ togglePause(); $("#pauseBtn").blur(); };
+$("#map").onchange=drawPreview;
+$("#shopBtn").onclick=()=>{ renderShop(); $("#shop").showModal(); }; $("#closeShop").onclick=()=>$("#shop").close();
+const muteBtn=$("#muteBtn"); function muteLabel(){ muteBtn.textContent=data.muted?"🔇 Muted":"🔊 Sound"; muteBtn.setAttribute("aria-pressed",String(data.muted)); }
+muteBtn.onclick=()=>{ data.muted=!data.muted; persist(); muteLabel(); };
+document.addEventListener("visibilitychange",()=>{ if(document.hidden && S && S.running && !S.paused) togglePause(); });
+
+muteLabel(); updateUI(); checkAch(); drawPreview();
+</script>
+</body>
 </html>

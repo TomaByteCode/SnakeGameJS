@@ -1,6 +1,20 @@
 # Snake Game
 
-The whole game is in one file: `index.html`. Open it in a browser, no server needed.
+Open `index.html` in a browser, no server needed.
+
+## Files
+
+- `index.html` – page layout
+- `assets/styles/main.css` – styles
+- `src/config.js` – speeds, maps, skins, themes, achievements
+- `src/storage.js` – saving coins, high scores, unlocks
+- `src/dom.js` – page elements and toasts
+- `src/sound.js` – sound effects
+- `src/game.js` – game loop, movement, power-ups
+- `src/ui.js` – score panel and achievements
+- `src/rendering.js` – drawing the board, snake and items
+- `src/shop.js` – the shop
+- `src/controls.js` – keyboard, swipe, buttons, menu
 
 ## Features
 

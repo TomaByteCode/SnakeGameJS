@@ -37,6 +37,8 @@ function freshSave() {
     high: {},
     ach: [],
     muted: false,
+    board: {},
+    share: false,
     last: { diff: "normal", map: "classic", mode: "normal", players: "solo", bots: 2 },
     stats: { games: 0, apples: 0, wins: 0 },
     custom: { ...DEFAULT_CUSTOM },
@@ -67,6 +69,8 @@ function loadSave() {
   if (!d.themes.includes("classic")) d.themes.push("classic");
   if (!SKINS.some((s) => s.id === d.skin)) d.skin = "lilac";
   if (!THEMES.some((t) => t.id === d.theme)) d.theme = "classic";
+  if (!d.board || typeof d.board !== "object" || Array.isArray(d.board)) d.board = {};
+  d.share = d.share === true;
   if (!PLAYER_KINDS[d.last.players]) d.last.players = "solo";
   d.last.bots = Math.min(3, Math.max(1, Number(d.last.bots) || 2));
   return d;

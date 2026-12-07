@@ -66,6 +66,7 @@
       <button data-tab="play" class="on">Play</button>
       <button data-tab="custom">Customize</button>
       <button data-tab="shop">Shop</button>
+      <button data-tab="ranks">Ranks</button>
       <button data-tab="trophies">Trophies</button>
     </nav>
 
@@ -161,6 +162,21 @@
       <div class="grid" id="themeItems"></div>
     </section>
 
+    <section data-panel="ranks" hidden>
+      <h3 class="sec">🏅 Leaderboard</h3>
+      <div class="seg" id="boardScope"><button data-v="local" class="on">📱 This device</button><button data-v="global">🌍 Global</button></div>
+      <div class="two board-filters">
+        <label class="field"><span>Speed</span><select id="bdDiff"></select></label>
+        <label class="field"><span>Map</span><select id="bdMap"></select></label>
+      </div>
+      <label class="field"><span>Mode</span><select id="bdMode"></select></label>
+      <ol id="boardList" class="board"></ol>
+      <p id="boardStatus" class="muted" role="status"></p>
+      <label class="check" id="shareRow" hidden><input type="checkbox" id="shareScores" /> Post my solo scores to the global board (shows your snake name)</label>
+      <button id="clearBoard" class="small">Clear my saved scores</button>
+      <p class="muted">Solo runs only. Scores are kept per speed, map and mode.</p>
+    </section>
+
     <section data-panel="trophies" hidden>
       <h3 class="sec">🏆 Achievements <span id="achCount" class="muted"></span></h3>
       <ul class="ach" id="achList"></ul>
@@ -188,6 +204,7 @@
 
 <script src="src/config.js"></script>
 <script src="src/storage.js"></script>
+<script src="src/leaderboard-config.js"></script>
 <script src="src/colors.js"></script>
 <script src="src/dom.js"></script>
 <script src="src/sound.js"></script>
@@ -199,6 +216,7 @@
 <script src="src/render3d.js"></script>
 <script src="src/ui.js"></script>
 <script src="src/shop.js"></script>
+<script src="src/leaderboard.js"></script>
 <script src="src/customize.js"></script>
 <script src="src/controls.js"></script>
 <script src="src/main.js"></script>

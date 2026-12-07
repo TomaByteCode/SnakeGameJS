@@ -225,8 +225,8 @@ body.playing.tap-on .tap-hint { display: block; }
 }
 .tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.25rem;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.15rem;
   background: var(--bg);
   padding: 0.3rem;
   border-radius: 999px;
@@ -235,7 +235,7 @@ body.playing.tap-on .tap-hint { display: block; }
   top: 0;
   z-index: 2;
 }
-.tabs button { border: 0; background: transparent; padding: 0.5rem 0.2rem; font-size: 0.82rem; }
+.tabs button { border: 0; background: transparent; padding: 0.5rem 0.1rem; font-size: 0.74rem; }
 .tabs button.on { background: var(--accent); color: var(--ink); }
 
 .field { display: grid; gap: 0.3rem; margin-bottom: 0.75rem; }
@@ -374,3 +374,13 @@ body:not([data-players="solo"]) .only-multi { display: block; }
 .lobby li { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; }
 #netStatus:empty { display: none; }
 #netStatus { margin: 0.5rem 0 0; }
+
+/* Leaderboard */
+.board { list-style: none; padding: 0; margin: 0.6rem 0; display: grid; gap: 0.3rem; }
+.board li { display: flex; align-items: center; gap: 0.6rem; background: var(--card2); border: 1px solid transparent; border-radius: 0.8rem; padding: 0.45rem 0.7rem; }
+.board li.me { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.board .rank { width: 1.6rem; text-align: center; color: var(--muted); font-weight: 800; }
+.board .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#boardScope { margin-bottom: 0.75rem; }
+
+[hidden] { display: none !important; }

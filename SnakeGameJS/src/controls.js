@@ -105,6 +105,7 @@ $$(".tabs button").forEach((tab) => {
     $$("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== tab.dataset.tab; });
     if (tab.dataset.tab === "shop") renderShop();
     if (tab.dataset.tab === "trophies") renderTrophies();
+    if (tab.dataset.tab === "ranks") { syncBoardFilters(); renderBoard(); }
     sfx.click();
   });
 });

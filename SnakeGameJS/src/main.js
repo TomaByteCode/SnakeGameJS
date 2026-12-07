@@ -52,6 +52,7 @@ function frame(now) {
 }
 
 setupCustomize();
+setupBoard();
 applyCustom();
 refreshAll();
 if (!document.fullscreenEnabled) $("#fsBtn").hidden = true;

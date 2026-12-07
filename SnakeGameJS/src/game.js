@@ -431,9 +431,10 @@ function endGame(win = false) {
     if (win) sfx.level();
     const hi = data.high[hiKey()] || 0;
     const newBest = s.score >= hi && s.score > 0;
+    const place = recordScore(hiKey(), s.score);
     title = win ? "YOU WIN 🎉" : "Game Over!";
     const reason = win ? "filled the whole board. GG" : s.deathReason;
-    html = `${esc(s.look.name)} ${esc(reason)}.<br>Score <b>${s.score}</b> · Best <b>${hi}</b>${newBest ? " · 🎉 NEW BEST" : ""}`;
+    html = `${esc(s.look.name)} ${esc(reason)}.<br>Score <b>${s.score}</b> · Best <b>${hi}</b>${newBest ? " · 🎉 NEW BEST" : ""}${place ? `<br>#${place} on your leaderboard` : ""}`;
   } else {
     const live = aliveSnakes();
     const winner = live.length === 1 ? live[0] : null;

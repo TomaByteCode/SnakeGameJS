@@ -275,7 +275,7 @@ function eatFood(s, head) {
   if (!S.demo && isLocalHuman(s)) {
     earn(1);
     data.stats.apples++;
-    sfx.apple();
+    sfx.apple(s.combo);
     buzz(15);
   }
   const level = Math.floor(s.apples / APPLES_PER_LEVEL) + 1;
@@ -312,10 +312,12 @@ function useItem(s, it) {
       break;
     case "slow":
       givePower(s, "slow");
+      if (mine) sfx.slow();
       say(isMulti() ? "🐢 Slow-mo for everyone" : "🐢 Slow-mo");
       break;
     case "ghost":
       givePower(s, "ghost");
+      if (mine) sfx.ghost();
       say("👻 Ghost mode");
       break;
     case "scissors":
@@ -325,7 +327,7 @@ function useItem(s, it) {
       break;
     case "bomb":
       s.bombEaten = true;
-      sfx.boom();
+      if (!S.demo) sfx.boom();
       kick(16);
       if (S.mode === "zen" || s.power === "ghost") {
         s.body.length = Math.max(3, s.body.length - 5);
@@ -340,7 +342,6 @@ function useItem(s, it) {
 function givePower(s, power) {
   s.power = power;
   s.powerUntil = performance.now() + 6000;
-  if (isLocalHuman(s)) sfx.power();
 }
 
 function killSnake(s, reason) {
@@ -428,7 +429,7 @@ function endGame(win = false) {
   let title, html;
   if (!isMulti()) {
     const s = S.snakes[0];
-    if (win) sfx.level();
+    if (win) sfx.win();
     const hi = data.high[hiKey()] || 0;
     const newBest = s.score >= hi && s.score > 0;
     const place = recordScore(hiKey(), s.score);
@@ -442,7 +443,7 @@ function endGame(win = false) {
       S.won = true;
       earn(10);
       data.stats.wins = (data.stats.wins || 0) + 1;
-      sfx.level();
+      sfx.win();
     }
     title = winner ? `🏆 ${winner.look.name} wins!` : live.length ? "🤖 Bots win" : "Draw!";
     html = resultsHtml(resultRows()) + (S.won ? "<br>+10 coins 🪙" : "");

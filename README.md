@@ -4,6 +4,10 @@ A Snake game built with plain JavaScript, HTML and CSS, with 2D and 3D views, mu
 
 **[Play SnakeGameJS on GitHub Pages](https://tomabytecode.github.io/SnakeGameJS/)**
 
+![SnakeGameJS in 2D view, with the menu and a demo snake](screenshots/game-2d.png)
+
+![SnakeGameJS in 3D view](screenshots/game-3d.png)
+
 ## Features
 
 - **2D and 3D views.** Switch with the 2D/3D button or the V key. In 3D you can tilt and spin the camera, or let it orbit.

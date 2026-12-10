@@ -10,7 +10,7 @@ Open `index.html` in a browser. No server needed. Works on phones too.
 - **Multiplayer.** Pick Solo, 2P (two players on one device: WASD vs arrows, or two d-pads on a phone/tablet), Bots (1–3 AI snakes), or Online (create a room, share the code or invite link, up to 4 players). Crash into anyone and you're out, dead snakes turn into food, last snake alive wins +10 coins.
 - **Leaderboard.** A Ranks tab with a top 10 per speed, map and mode, saved on this device, plus an optional global board (see below).
 - **Gameplay.** 6 speeds, 6 maps, 4 modes (Normal, Zen, Chill, Banana), power-ups (⭐ 🐢 👻 ✂️ 💣), combos, levels.
-- **Progress.** Coins, a shop with 9 skins and 7 board themes, 12 achievements, lifetime stats. Everything is saved in the browser.
+- **Progress.** Coins, a shop with 9 skins and 7 board themes, 14 achievements, lifetime stats. Everything is saved in the browser.
 - **Demo snake.** In the menu, a bot plays with your current look so you can see customization live.
 
 ## Files

@@ -81,6 +81,7 @@
         <select id="botCount"><option value="1">1 bot</option><option value="2">2 bots</option><option value="3">3 bots</option></select>
       </label>
       <div class="online-box only-online">
+        <div class="seg" id="onlineGameSeg"><button data-v="classic">🟩 Classic</button><button data-v="arena">🌀 Arena</button></div>
         <div id="netIdle">
           <button id="hostBtn" class="wide">➕ Create a room</button>
           <div class="join-row"><input type="text" id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code" /><button id="joinBtn">Join</button></div>
@@ -214,6 +215,7 @@
 <script src="src/ai.js"></script>
 <script src="src/arena.js"></script>
 <script src="src/net.js"></script>
+<script src="src/arena-net.js"></script>
 <script src="src/render.js"></script>
 <script src="src/render2d.js"></script>
 <script src="src/render3d.js"></script>

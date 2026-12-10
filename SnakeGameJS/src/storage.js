@@ -40,7 +40,7 @@ function freshSave() {
     muted: false,
     board: {},
     share: false,
-    last: { diff: "normal", map: "classic", mode: "normal", players: "solo", bots: 2 },
+    last: { diff: "normal", map: "classic", mode: "normal", players: "solo", bots: 2, onlineGame: "classic" },
     stats: { games: 0, apples: 0, wins: 0 },
     custom: { ...DEFAULT_CUSTOM },
   };
@@ -74,6 +74,7 @@ function loadSave() {
   d.share = d.share === true;
   if (!PLAYER_KINDS[d.last.players]) d.last.players = "solo";
   d.last.bots = Math.min(3, Math.max(1, Number(d.last.bots) || 2));
+  if (d.last.onlineGame !== "arena") d.last.onlineGame = "classic";
   return d;
 }
 

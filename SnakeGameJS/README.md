@@ -4,7 +4,7 @@ Open `index.html` in a browser. No server needed. Works on phones too.
 
 ## Features
 
-- **Arena mode.** A big round open world with 18 bots. Steer toward the mouse or your finger, boost (costs length), eat glowing dots to grow, make others crash into your body. Live leaderboard and mini map.
+- **Arena mode.** A big round open world with 18 bots. Steer toward the mouse or your finger, boost (costs length), eat glowing dots to grow, make others crash into your body. Live leaderboard and mini map. Can be played online (pick Arena in the Online tab, up to 8 players, drop-in, respawn).
 - **2D and 3D views.** Switch any time with the 2D/3D button or the V key. In 3D you can tilt and spin the camera, or let it orbit.
 - **Mobile.** D-pad, swipe, or tap left/right to turn. Vibration, fullscreen, auto-pause when you leave the app.
 - **Customize tab.** Snake name, custom body and head colors, patterns, eyes (cute, angry, shades, sleepy), hats, trails, food type, floor style, board theme, accent color, d-pad size, effects on/off.
@@ -26,6 +26,7 @@ Open `index.html` in a browser. No server needed. Works on phones too.
 - `src/game.js` – game rules: movement, food, power-ups, game over
 - `src/ai.js` – the bot for the menu demo and Bots mode
 - `src/arena.js` – Arena mode: open world, free movement, bots, drawing and controls
+- `src/arena-net.js` – online Arena: host sends head positions and food changes ~20 times a second, guests rebuild and smooth the snakes
 - `src/net.js` – online rooms
 - `src/leaderboard.js` – local and global leaderboards
 - `src/leaderboard-config.js` – where to paste your Supabase settings
@@ -40,7 +41,7 @@ Open `index.html` in a browser. No server needed. Works on phones too.
 
 ## Online play
 
-Online rooms use [PeerJS](https://peerjs.com): the players' browsers connect directly to each other, and the free PeerJS server only helps them find each other. The host's browser runs the game. Online play needs an internet connection, and some school or work networks block it.
+Online rooms use [PeerJS](https://peerjs.com): the players' browsers connect directly to each other, and the free PeerJS server only helps them find each other. The host's browser runs the game. In the Online tab the host picks Classic (grid, 2–4 players) or Arena (open world, up to 8 players, friends can join mid-game and respawn). Online play needs an internet connection, and some school or work networks block it.
 
 ## Global leaderboard (optional)
 

@@ -111,6 +111,15 @@ function setupPlayers() {
     applyPlayers();
     syncMenuDemo();
   });
+  // Online game type: Classic (grid) or Arena. Only the host picks.
+  $("#onlineGameSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]");
+    if (!b || Net.role === "guest") return;
+    data.last.onlineGame = b.dataset.v;
+    persist();
+    applyPlayers();
+    sendLobby();
+  });
   $("#hostBtn").addEventListener("click", () => hostRoom());
   $("#joinBtn").addEventListener("click", () => joinRoom($("#joinCode").value));
   $("#joinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") joinRoom(e.target.value); });
@@ -135,7 +144,9 @@ function setupPlayers() {
 
 function applyPlayers() {
   document.body.dataset.players = data.last.players;
+  document.body.dataset.onlineGame = data.last.onlineGame;
   $$("#playersSeg button").forEach((b) => b.classList.toggle("on", b.dataset.v === data.last.players));
+  $$("#onlineGameSeg button").forEach((b) => b.classList.toggle("on", b.dataset.v === data.last.onlineGame));
   renderLobby();
 }
 
@@ -146,6 +157,9 @@ function updatePlayButton() {
     b.textContent = "▶ Enter the Arena";
   } else if (data.last.players !== "online") {
     b.textContent = "▶ Play";
+  } else if (Net.role === "host" && data.last.onlineGame === "arena") {
+    // Arena rooms work alone too (bots fill the world) and friends can drop in later.
+    b.textContent = `▶ Start Arena (${Net.players.length} player${Net.players.length > 1 ? "s" : ""})`;
   } else if (Net.role === "host") {
     b.disabled = Net.players.length < 2;
     b.textContent = Net.players.length < 2 ? "Waiting for friends…" : `▶ Start (${Net.players.length} players)`;

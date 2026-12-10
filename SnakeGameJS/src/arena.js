@@ -40,9 +40,17 @@ const GAP = 0.55; // space between body points, compared to the radius
 
 // ---------- Setup ----------
 
-function arenaStart(demo = false) {
+// guests: online players when you host an Arena room ([{ ctrl, look }]).
+function arenaStart(demo = false, guests = null) {
   A = {
     demo,
+    online: !!guests, // true when you host an online Arena
+    remote: false, // true when you joined someone else's Arena
+    nextId: 1,
+    nextPellet: 1,
+    // What changed since the last online update (host only).
+    newSnakes: [], pAdd: [], pDel: [], deaths: [],
+    sendT: 0,
     snakes: [],
     pellets: [],
     respawns: [], // [time, isPlayer]
@@ -60,10 +68,19 @@ function arenaStart(demo = false) {
   };
   for (let i = 0; i < ARENA.pellets; i++) addPellet();
   A.me = spawnArenaSnake(demo ? "bot" : "p1", myLook());
-  for (let i = 0; i < ARENA.bots; i++) spawnArenaSnake("bot", botLook());
+  for (const g of guests || []) spawnArenaSnake(g.ctrl, g.look);
+  for (let i = 0; i < ARENA.bots - (guests || []).length; i++) spawnArenaSnake("bot", botLook());
+  A.newSnakes = [];
+  A.pAdd = [];
   A.cam.x = A.me.pts[0].x;
   A.cam.y = A.me.pts[0].y;
+  arenaBegin(demo);
+}
+
+// Shared by local and online games once A is ready.
+function arenaBegin(demo) {
   hideOverlay();
+  document.body.classList.toggle("arena-play", !demo);
   if (!demo) {
     data.stats.games++;
     persist();
@@ -73,6 +90,7 @@ function arenaStart(demo = false) {
 
 function arenaStop() {
   A = null;
+  document.body.classList.remove("arena-play");
   hideOverlay();
 }
 
@@ -127,6 +145,7 @@ function spawnArenaSnake(ctrl, look) {
   const pos = freeSpot(500);
   const angle = Math.random() * TAU;
   const s = {
+    id: A.nextId++,
     ctrl, look,
     len: ARENA.startLen,
     r: arenaR(ARENA.startLen),
@@ -146,6 +165,7 @@ function spawnArenaSnake(ctrl, look) {
     s.pts.push({ x: pos.x - Math.cos(angle) * gap * i, y: pos.y - Math.sin(angle) * gap * i });
   }
   A.snakes.push(s);
+  if (A.online) A.newSnakes.push(s);
   return s;
 }
 
@@ -159,14 +179,26 @@ function addPellet(x, y, v, color) {
   }
   // color can be "#rrggbb", an [r, g, b] array, or empty for a random one.
   const c = Array.isArray(color) ? color : hexRgb(color || PELLET_COLORS[rand(PELLET_COLORS.length)]);
-  A.pellets.push({
-    x, y, v,
+  const p = makePellet(A.nextPellet++, x, y, v, c);
+  A.pellets.push(p);
+  if (A.online) A.pAdd.push(p);
+}
+
+function makePellet(id, x, y, v, c) {
+  return {
+    id, x, y, v, c,
     r: clamp(3 + v * 2.2, 4, 15),
     core: rgb(c),
     glow: rgb(c, 1, 0.22),
     ph: Math.random() * TAU,
     dead: false,
-  });
+  };
+}
+
+// Remove eaten dots (and tell online guests which ones).
+function sweepPellets() {
+  if (A.online) for (const p of A.pellets) if (p.dead) A.pDel.push(p.id);
+  A.pellets = A.pellets.filter((p) => !p.dead);
 }
 
 // ---------- Spatial grid: finds nearby body points fast ----------
@@ -217,7 +249,8 @@ function blocked(s, x, y, margin = 8) {
 function arenaFrame(now) {
   const dt = Math.min(0.05, (now - A.last) / 1000);
   A.last = now;
-  if (!A.paused) arenaUpdate(dt);
+  if (A.remote) arenaGuestUpdate(dt);
+  else if (!A.paused) arenaUpdate(dt);
   arenaRender(now);
 }
 
@@ -227,7 +260,12 @@ function arenaUpdate(dt) {
   for (const s of A.snakes) {
     if (!s.alive) continue;
     if (s.ctrl === "bot") botThink(s, dt);
-    else playerSteer(s);
+    else if (s.ctrl === "p1") playerSteer(s);
+    else {
+      // An online guest: use the aim they sent.
+      s.target = s.netAim ?? s.angle;
+      s.boost = !!s.netBoost;
+    }
     moveSnake(s, dt);
   }
   buildGrid();
@@ -248,9 +286,16 @@ function arenaUpdate(dt) {
   });
   const natural = ARENA.pellets - A.pellets.length;
   for (let i = 0; i < Math.min(30, natural); i++) addPellet();
-  if (A.pellets.length > ARENA.maxPellets) A.pellets.splice(0, A.pellets.length - ARENA.maxPellets);
+  if (A.pellets.length > ARENA.maxPellets) {
+    A.pellets.slice(0, A.pellets.length - ARENA.maxPellets).forEach((p) => { p.dead = true; });
+    sweepPellets();
+  }
+  updateCamera(dt);
+  if (A.online) arenaNetTick(dt);
+}
 
-  // The camera follows your snake and zooms out as you grow.
+// The camera follows your snake and zooms out as you grow.
+function updateCamera(dt) {
   const h = A.me.pts[0];
   const W = cv.width;
   const zoom = W / (480 + A.me.r * 22);
@@ -269,16 +314,19 @@ function playerSteer(s) {
   s.boost = A.keys.boost || A.pointerBoost;
 }
 
-function moveSnake(s, dt) {
-  // Turn toward the target, slower when big.
+// Turn toward the target (slower when big) and move the head forward.
+function advanceHead(s, dt) {
   const maxTurn = (4.4 / (1 + (s.r - 12) / 28)) * dt;
   s.angle += clamp(angleDiff(s.angle, s.target), -maxTurn, maxTurn);
-
-  s.boosting = s.boost && s.len > ARENA.minBoostLen;
   const speed = (s.boosting ? ARENA.boostSpeed : ARENA.speed) * dt;
   const head = s.pts[0];
   head.x += Math.cos(s.angle) * speed;
   head.y += Math.sin(s.angle) * speed;
+}
+
+function moveSnake(s, dt) {
+  s.boosting = s.boost && s.len > ARENA.minBoostLen;
+  advanceHead(s, dt);
 
   // Boosting burns length and leaves a trail of dots.
   if (s.boosting) {
@@ -290,7 +338,11 @@ function moveSnake(s, dt) {
       addPellet(tail.x, tail.y, ARENA.boostCost * 0.15 * 0.8, segColor(s.look, 1, 2, performance.now()));
     }
   }
+  shapeBody(s);
+}
 
+// Match the body to the length, and pull each point behind the one in front.
+function shapeBody(s) {
   // Grow or shrink the body to match the length.
   s.r = arenaR(s.len);
   const n = segCount(s.len);
@@ -339,6 +391,7 @@ function killArena(s, killer, reason) {
     addPellet(p.x + (Math.random() - 0.5) * s.r, p.y + (Math.random() - 0.5) * s.r, value, color);
   }
   if (killer) killer.kills++;
+  if (A.online) A.deaths.push([s.id, reason]);
 
   const mine = s === A.me;
   if (!A.demo && killer === A.me) {
@@ -351,7 +404,7 @@ function killArena(s, killer, reason) {
     sfx.die();
     buzz([80, 50, 160]);
     setTimeout(() => { if (A && A.me === s) arenaGameOver(); }, 1200);
-  } else {
+  } else if (s.ctrl === "bot") {
     A.respawns.push([A.time + 2 + Math.random() * 3, mine]);
   }
 }
@@ -379,7 +432,7 @@ function eatPellets(dt) {
       }
     }
   }
-  A.pellets = A.pellets.filter((p) => !p.dead);
+  sweepPellets();
 }
 
 function chomp() {
@@ -455,15 +508,28 @@ function arenaGameOver() {
   arenaAch();
   updateUI();
   renderTrophies();
+  const online = A.online || A.remote;
   showOverlay(
-    "Game Over!",
+    online ? "You got eaten!" : "Game Over!",
     `${esc(s.look.name)} ${esc(s.deathReason)}.<br>Longest <b>${length}</b> · Takedowns <b>${s.kills}</b> · Best <b>${data.arenaBest}</b>${length > prev ? " · 🎉 NEW BEST" : ""}<br>+${coins} coins 🪙`,
-    [["↻ Play again", () => arenaStart()], ["☰ Menu", () => toMenu()]],
+    online
+      ? [["↻ Respawn", () => arenaRespawn()], [A.remote ? "☰ Leave room" : "☰ Menu", () => toMenu()]]
+      : [["↻ Play again", () => arenaStart()], ["☰ Menu", () => toMenu()]],
   );
 }
 
+// Come back after dying in an online Arena (the game keeps going for everyone else).
+function arenaRespawn() {
+  if (!A || A.me.alive) return;
+  hideOverlay();
+  A.over = false;
+  if (A.remote) return netArenaRespawn();
+  A.me = spawnArenaSnake("p1", myLook());
+  A.hint = 3;
+}
+
 function arenaPause(force) {
-  if (!A || A.demo || A.over) return;
+  if (!A || A.demo || A.over || A.online || A.remote) return; // online games don't pause
   A.paused = force ?? !A.paused;
   if (A.paused) {
     A.keys = { left: false, right: false, boost: false };
@@ -575,7 +641,8 @@ function arenaRender(now) {
     ctx.lineWidth = 3 * k;
     ctx.strokeStyle = "rgba(0,0,0,.7)";
     ctx.strokeText(s.look.name, x, y);
-    ctx.fillStyle = s === A.me ? data.custom.accent : "#fff";
+    // You in your accent color, other players in their snake color, bots in white.
+    ctx.fillStyle = s === A.me ? data.custom.accent : s.ctrl === "bot" ? "#fff" : s.look.rainbow ? "#ffd84d" : s.look.head;
     ctx.fillText(s.look.name, x, y);
   }
 
@@ -657,8 +724,9 @@ function drawArenaHud(now, k) {
   ctx.stroke();
   for (const s of alive) {
     const h = s.pts[0];
-    ctx.fillStyle = s === A.me ? data.custom.accent : "rgba(255,255,255,.45)";
-    circ(mx + (h.x / ARENA.radius) * mr, my + (h.y / ARENA.radius) * mr, s === A.me ? 3 * k : clamp(s.r / 12, 1, 2.5) * k);
+    const human = s.ctrl !== "bot";
+    ctx.fillStyle = s === A.me ? data.custom.accent : human ? "#fff" : "rgba(255,255,255,.4)";
+    circ(mx + (h.x / ARENA.radius) * mr, my + (h.y / ARENA.radius) * mr, human ? 3 * k : clamp(s.r / 12, 1, 2.5) * k);
   }
 
   if (A.demo) return;
@@ -751,7 +819,10 @@ function arenaKey(e, down) {
   else if (code === "ArrowUp" || code === "KeyW" || code === "Space") A.keys.boost = down;
   else if (!down) return true;
   else if (code === "KeyP") arenaPause();
-  else if (code === "KeyR" || (code === "Enter" && A.over)) arenaStart();
+  else if (code === "KeyR" || (code === "Enter" && A.over)) {
+    if (A.online || A.remote) arenaRespawn();
+    else arenaStart();
+  }
   else if (code === "Escape") toMenu();
   else return false;
   e.preventDefault();

@@ -393,13 +393,16 @@ body:not([data-players="solo"]) .only-multi { display: block; }
 .only-arena { display: none; }
 body[data-players="arena"] .only-arena { display: block; }
 body[data-players="arena"] .not-arena,
+body[data-players="online"][data-online-game="arena"] .not-arena,
+body[data-players="online"][data-online-game="arena"] .only-multi,
+body.arena-play #viewBtn,
 body[data-players="arena"] .only-multi,
 body[data-players="arena"] #viewBtn,
-body.playing[data-players="arena"] .hud,
-body.playing[data-players="arena"] .pads,
-body.playing[data-players="arena"] .tap-hint,
-body.playing[data-players="arena"] #statsPanel { display: none !important; }
-body.playing[data-players="arena"] .stage { cursor: crosshair; }
+body.playing.arena-play .hud,
+body.playing.arena-play .pads,
+body.playing.arena-play .tap-hint,
+body.playing.arena-play #statsPanel { display: none !important; }
+body.playing.arena-play .stage { cursor: crosshair; }
 .boost-btn {
   display: none;
   position: absolute;
@@ -414,8 +417,9 @@ body.playing[data-players="arena"] .stage { cursor: crosshair; }
   touch-action: none;
 }
 @media (pointer: coarse) {
-  body.playing[data-players="arena"] .boost-btn { display: block; }
+  body.playing.arena-play .boost-btn { display: block; }
 }
 #playersSeg button { padding: 0.45rem 0.15rem; font-size: 0.85rem; white-space: nowrap; }
-body.playing[data-players="arena"] { --reserve: 5.5rem; }
-body.playing[data-players="arena"] .layout { grid-template-columns: 1fr; }
+body.playing.arena-play { --reserve: 5.5rem; }
+body.playing.arena-play .layout { grid-template-columns: 1fr; }
+#onlineGameSeg { margin-bottom: 0.6rem; }

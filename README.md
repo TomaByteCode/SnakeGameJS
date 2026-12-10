@@ -12,7 +12,7 @@ A Snake game built with plain JavaScript, HTML and CSS, with 2D and 3D views, mu
 
 ## Features
 
-- **Arena mode.** A huge round open world with 18 bots. Your snake moves freely toward your mouse or finger, boosting makes it fast but costs length, and glowing dots make it grow. Snakes that crash into another snake's body turn into food. It has a live leaderboard and a mini map.
+- **Arena mode.** A huge round open world with 18 bots. Your snake moves freely toward your mouse or finger, boosting makes it fast but costs length, and glowing dots make it grow. Snakes that crash into another snake's body turn into food. It has a live leaderboard and a mini map, and you can play it online with up to 7 friends.
 - **2D and 3D views.** Switch with the 2D/3D button or the V key. In 3D you can tilt and spin the camera, or let it orbit.
 - **Gameplay.** 6 speeds, 6 maps (Classic, Compact, Pillars, Portal, Maze, Chaos), 4 modes (Normal, Zen, Chill, Banana), power-ups (⭐ 🐢 👻 ✂️ 💣), combos up to x10, and a new level every 5 bites.
 - **Multiplayer.** Solo, 2P on one device, 1–3 bots, online rooms for up to 4 players, or the Arena. The last snake alive wins +10 coins.
@@ -54,6 +54,7 @@ The game is in the `SnakeGameJS/` folder. The scripts are loaded in order at the
 - `src/game.js`: game rules (movement, food, power-ups, game over)
 - `src/ai.js`: the bot for the menu demo and Bots mode
 - `src/arena.js`: Arena mode (open world, free movement, bots, its own drawing and controls)
+- `src/arena-net.js`: online Arena (what the host sends and how guests show it)
 - `src/net.js`: online rooms (PeerJS)
 - `src/leaderboard.js` and `src/leaderboard-config.js`: local and global leaderboards
 - `src/render.js`, `src/render2d.js`, `src/render3d.js`: drawing (shared code, 2D view, 3D view)
@@ -68,6 +69,13 @@ New to the code? Start with [`SnakeGameJS/NOTES.md`](SnakeGameJS/NOTES.md), a on
 ## Online play
 
 Online rooms use [PeerJS](https://peerjs.com). Players' browsers connect directly to each other, and the free PeerJS server only helps them find each other. The host's browser runs the game. Some school or work networks block this.
+
+In the Online tab the host picks the game:
+
+- **Classic:** the grid game for 2–4 players. The last snake alive wins.
+- **Arena:** the open world for up to 8 players, plus bots. Friends can join while the game is running, and when you die you press Respawn while the game keeps going for everyone else. The host can even start alone and let friends drop in later.
+
+The game runs in the host's browser, so if the host closes the tab or goes back to the menu, the game ends for everyone.
 
 ## Global leaderboard (optional)
 

@@ -16,7 +16,7 @@ function startGame() {
 
 function toMenu() {
   // Leaving an online game: the host keeps the room open, a guest leaves it.
-  if (S && S.kind === "online" && !S.demo) {
+  if ((S && S.kind === "online" && !S.demo) || (A && (A.online || A.remote))) {
     if (Net.role === "host") netBroadcast({ t: "menu" });
     else leaveRoom();
   }

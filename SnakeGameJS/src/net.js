@@ -14,6 +14,7 @@ const Net = {
   players: [], // { name, look, conn } – index 0 is the host
   hostConn: null,
   myIndex: 0,
+  game: "classic", // what the host picked: "classic" or "arena" (guests)
 };
 
 function loadPeerJs() {
@@ -99,8 +100,10 @@ async function hostRoom() {
 function onHostMessage(conn, msg) {
   if (!msg || typeof msg !== "object") return;
   if (msg.t === "hello") {
-    const busy = S && S.kind === "online" && S.running && !S.demo;
-    if (Net.players.length >= MAX_PLAYERS || busy) {
+    // Classic games can't be joined once started; Arena games can.
+    const arena = data.last.onlineGame === "arena";
+    const busy = !arena && S && S.kind === "online" && S.running && !S.demo;
+    if (Net.players.length >= (arena ? ARENA_MAX_PLAYERS : MAX_PLAYERS) || busy) {
       conn.send({ t: "full" });
       setTimeout(() => conn.close(), 300);
       return;
@@ -111,6 +114,9 @@ function onHostMessage(conn, msg) {
     sfx.click();
     renderLobby();
     sendLobby();
+    if (A && A.online) arenaGuestJoined(conn, look);
+  } else if (onArenaHostMessage(conn, msg)) {
+    // handled by the Arena
   } else if (msg.t === "dir" && S && S.kind === "online" && !S.remote) {
     applyNetDir(S.snakes.find((s) => s.ctrl === "net:" + conn.peer), msg.d);
   }
@@ -118,7 +124,7 @@ function onHostMessage(conn, msg) {
 
 function sendLobby() {
   Net.players.forEach((p, i) => {
-    if (p.conn?.open) p.conn.send({ t: "lobby", players: Net.players.map((q) => ({ look: q.look })), you: i });
+    if (p.conn?.open) p.conn.send({ t: "lobby", players: Net.players.map((q) => ({ look: q.look })), you: i, game: data.last.onlineGame });
   });
 }
 
@@ -127,6 +133,7 @@ function dropGuest(conn) {
   if (i < 0) return;
   const [p] = Net.players.splice(i, 1);
   toast(`${p.name} left`);
+  if (A && A.online) arenaGuestLeft(conn);
   if (S && S.kind === "online" && !S.remote && S.running) {
     const s = S.snakes.find((x) => x.ctrl === "net:" + conn.peer);
     if (s && s.alive) {
@@ -146,6 +153,7 @@ function netBroadcast(msg) {
 // Host presses Start or Play again.
 function netStartGame() {
   if (Net.role !== "host") return toast("Create a room first");
+  if (data.last.onlineGame === "arena") return netStartArena();
   if (Net.players.length < 2) return toast("Wait for a friend to join");
   const cfg = buildConfig(false, "online");
   const players = Net.players.map((p, i) => ({ ctrl: i === 0 ? "p1" : "net:" + p.conn.peer, look: i === 0 ? myLook() : p.look }));
@@ -215,10 +223,13 @@ async function joinRoom(code) {
 
 function onGuestMessage(msg) {
   if (!msg || typeof msg !== "object") return;
+  if (onArenaGuestMessage(msg)) return;
   switch (msg.t) {
     case "lobby":
       Net.players = (msg.players || []).map((p) => ({ look: cleanLook(p.look), name: cleanLook(p.look).name }));
       Net.myIndex = Number(msg.you) || 0;
+      Net.game = msg.game === "arena" ? "arena" : "classic";
+      if (!isPlaying()) setNetStatus(`Joined! The host picked ${Net.game === "arena" ? "🌀 Arena" : "🟩 Classic"}. Waiting for them to start…`);
       renderLobby();
       break;
     case "full":
@@ -239,7 +250,12 @@ function onGuestMessage(msg) {
       }
       break;
     case "menu":
-      if (S && S.remote) {
+      if (A && A.remote) {
+        arenaStop();
+        document.body.classList.remove("playing");
+        newGame(true);
+        setNetStatus("The host is back in the menu. Waiting…");
+      } else if (S && S.remote) {
         document.body.classList.remove("playing");
         newGame(true);
         setNetStatus("The host is back in the menu. Waiting…");
@@ -321,7 +337,12 @@ function netSendDir(name) {
 // ---------- Both ----------
 
 function leaveRoom() {
-  const wasPlayingRemote = S && S.remote;
+  const wasPlayingRemote = (S && S.remote) || (A && A.remote);
+  if (A && A.online) {
+    // Hosting an Arena and closing the room: friends' snakes leave too.
+    for (const s of A.snakes) if (s.alive && s.ctrl.startsWith("net:")) killArena(s, null, "left the game");
+    A.online = false;
+  }
   const peer = Net.peer;
   Object.assign(Net, { peer: null, role: null, code: "", players: [], hostConn: null, myIndex: 0 });
   try {
@@ -332,6 +353,7 @@ function leaveRoom() {
   setNetStatus("");
   renderLobby();
   if (wasPlayingRemote) {
+    arenaStop();
     document.body.classList.remove("playing");
     newGame(true);
   }
@@ -347,6 +369,7 @@ function renderLobby() {
   $("#netRoom").hidden = !inRoom;
   $("#roomCode").textContent = Net.code || "…";
   $("#copyBtn").hidden = Net.role !== "host";
+  $("#onlineGameSeg").hidden = Net.role === "guest";
   const list = $("#lobbyList");
   list.replaceChildren();
   Net.players.forEach((p, i) => {

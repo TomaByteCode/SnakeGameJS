@@ -1,37 +1,68 @@
 # SnakeGameJS
 
-A classic Snake game built with vanilla JavaScript modules, HTML, and CSS.
+A Snake game built with plain JavaScript, HTML and CSS, with 2D and 3D views, multiplayer, a shop and a leaderboard. No build step and no dependencies.
 
 **[Play SnakeGameJS on GitHub Pages](https://tomabytecode.github.io/SnakeGameJS/)**
 
 ## Features
 
-- Five speed settings
-- Three maps, including a map with obstacles
-- A new level every five apples, with the snake getting faster
-- High score saved in your browser
-- Retro glass-style interface
-- Arrow key and WASD controls
+- **2D and 3D views.** Switch with the 2D/3D button or the V key. In 3D you can tilt and spin the camera, or let it orbit.
+- **Gameplay.** 6 speeds, 6 maps (Classic, Compact, Pillars, Portal, Maze, Chaos), 4 modes (Normal, Zen, Chill, Banana), power-ups (⭐ 🐢 👻 ✂️ 💣), combos up to x10, and a new level every 5 bites.
+- **Multiplayer.** Solo, 2P on one device, 1–3 bots, or online rooms for up to 4 players. The last snake alive wins +10 coins.
+- **Customization.** Snake name, colors, patterns, eyes, hats, trails, food, floor, board theme, accent color, d-pad size and effects.
+- **Progress.** Coins, a shop with 9 skins and 7 board themes, 14 achievements and lifetime stats, all saved in the browser.
+- **Leaderboard.** A local top 10 for each speed, map and mode, plus an optional global board.
+- **Mobile.** D-pad, swipe or tap to turn, vibration, fullscreen, and auto-pause when you leave the app.
+- **Demo snake.** In the menu, a bot plays with your current look so you can see your changes live.
 
-## Play
+## Controls
 
-Choose a difficulty and map, then select **Play**. Eat apples to grow and avoid the walls, your tail, and map obstacles. Use **Reset** to restart or **Back to menu** to change settings.
+| Action | Keys |
+|---|---|
+| Move | Arrow keys or WASD |
+| Pause | Space or P |
+| Restart | R |
+| Switch 2D / 3D | V |
+| Menu | Esc |
+
+In 2P mode, player 1 uses WASD and player 2 uses the arrow keys. On phones, swipe, use the d-pad or tap the left or right half of the board.
 
 ## Run locally
 
-JavaScript modules need a local web server. From the `SnakeGameJS` folder, run:
-
-```sh
-python3 -m http.server 8000
-```
-
-Then open http://localhost:8000.
+Open `SnakeGameJS/index.html` in a browser. You don't need a server. Online rooms need an internet connection.
 
 ## Project structure
 
-- `src/core/` contains game setup, configuration, and the game loop.
-- `src/entities/` contains the snake and food.
-- `src/systems/` contains controls, collisions, rendering, and scoring.
-- `assets/styles/` contains the interface styles.
+The game is in the `SnakeGameJS/` folder. The scripts are loaded in order at the bottom of `index.html` and share one global scope (no imports).
 
-The shop, coins, and unlockable skins are planned for later.
+- `index.html`: page layout
+- `assets/styles/main.css`: styles
+- `src/config.js`: speeds, maps, modes, skins, themes, customization options, achievements
+- `src/storage.js`: saving and loading progress
+- `src/colors.js`: color helpers and snake colors
+- `src/dom.js`: page helpers, pop-up messages, vibration
+- `src/sound.js`: sound effects
+- `src/game.js`: game rules (movement, food, power-ups, game over)
+- `src/ai.js`: the bot for the menu demo and Bots mode
+- `src/net.js`: online rooms (PeerJS)
+- `src/leaderboard.js` and `src/leaderboard-config.js`: local and global leaderboards
+- `src/render.js`, `src/render2d.js`, `src/render3d.js`: drawing (shared code, 2D view, 3D view)
+- `src/ui.js`: score display, overlay, achievements
+- `src/shop.js`: the shop
+- `src/customize.js`: the Customize tab
+- `src/controls.js`: keyboard, touch and buttons
+- `src/main.js`: start-up and the frame loop
+
+New to the code? Start with [`SnakeGameJS/NOTES.md`](SnakeGameJS/NOTES.md), a one-page cheat sheet that explains how the game works.
+
+## Online play
+
+Online rooms use [PeerJS](https://peerjs.com). Players' browsers connect directly to each other, and the free PeerJS server only helps them find each other. The host's browser runs the game. Some school or work networks block this.
+
+## Global leaderboard (optional)
+
+The local leaderboard works without any setup. A shared global board needs a free [Supabase](https://supabase.com) project. The SQL and steps are in [`SnakeGameJS/README.md`](SnakeGameJS/README.md#global-leaderboard-optional). Then paste your project URL and anon key into `src/leaderboard-config.js`.
+
+## Deployment
+
+Every push to `main` deploys the `SnakeGameJS/` folder to GitHub Pages through `.github/workflows/pages.yml`.

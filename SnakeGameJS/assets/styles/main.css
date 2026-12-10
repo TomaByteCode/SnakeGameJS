@@ -384,3 +384,38 @@ body:not([data-players="solo"]) .only-multi { display: block; }
 #boardScope { margin-bottom: 0.75rem; }
 
 [hidden] { display: none !important; }
+
+/* Arena mode */
+#playersSeg { grid-auto-flow: row; grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 520px) {
+  #playersSeg { grid-template-columns: repeat(3, 1fr); border-radius: 1.2rem; }
+}
+.only-arena { display: none; }
+body[data-players="arena"] .only-arena { display: block; }
+body[data-players="arena"] .not-arena,
+body[data-players="arena"] .only-multi,
+body[data-players="arena"] #viewBtn,
+body.playing[data-players="arena"] .hud,
+body.playing[data-players="arena"] .pads,
+body.playing[data-players="arena"] .tap-hint,
+body.playing[data-players="arena"] #statsPanel { display: none !important; }
+body.playing[data-players="arena"] .stage { cursor: crosshair; }
+.boost-btn {
+  display: none;
+  position: absolute;
+  left: 0.8rem;
+  bottom: 3.2rem;
+  width: 4.2rem;
+  height: 4.2rem;
+  border-radius: 50%;
+  font-size: 1.6rem;
+  background: rgba(5, 6, 12, 0.55);
+  border: 2px solid var(--accent);
+  touch-action: none;
+}
+@media (pointer: coarse) {
+  body.playing[data-players="arena"] .boost-btn { display: block; }
+}
+#playersSeg button { padding: 0.45rem 0.15rem; font-size: 0.85rem; white-space: nowrap; }
+body.playing[data-players="arena"] { --reserve: 5.5rem; }
+body.playing[data-players="arena"] .layout { grid-template-columns: 1fr; }

@@ -109,6 +109,7 @@ function setupPlayers() {
     if (b.dataset.v !== "online" && Net.role) leaveRoom();
     persist();
     applyPlayers();
+    syncMenuDemo();
   });
   $("#hostBtn").addEventListener("click", () => hostRoom());
   $("#joinBtn").addEventListener("click", () => joinRoom($("#joinCode").value));
@@ -141,7 +142,9 @@ function applyPlayers() {
 function updatePlayButton() {
   const b = $("#startBtn");
   b.disabled = false;
-  if (data.last.players !== "online") {
+  if (data.last.players === "arena") {
+    b.textContent = "▶ Enter the Arena";
+  } else if (data.last.players !== "online") {
     b.textContent = "▶ Play";
   } else if (Net.role === "host") {
     b.disabled = Net.players.length < 2;

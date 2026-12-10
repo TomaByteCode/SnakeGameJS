@@ -99,6 +99,8 @@ const sfx = {
     const freq = SCALE[Math.min(combo, SCALE.length) - 1];
     tone({ freq, to: freq * 1.5, dur: 0.09, type: "triangle", vol: 0.25 });
   },
+  // Eating a small dot in Arena: a tiny random "blip".
+  pellet: () => tone({ freq: 900 + Math.random() * 500, dur: 0.05, type: "sine", vol: 0.07 }),
   // Golden apple and buying things in the shop: a sparkly arpeggio.
   gold: () => melody([1047, 1319, 1568, 2093], { gap: 0.06, dur: 0.15, type: "triangle", vol: 0.18 }),
   // Generic power-up (scissors).

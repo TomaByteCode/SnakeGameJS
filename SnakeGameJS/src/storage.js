@@ -35,6 +35,7 @@ function freshSave() {
     skin: "lilac",
     theme: "classic",
     high: {},
+    arenaBest: 0,
     ach: [],
     muted: false,
     board: {},

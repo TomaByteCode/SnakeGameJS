@@ -456,6 +456,7 @@ function endGame(win = false) {
 }
 
 function togglePause(force) {
+  if (A) return arenaPause(force);
   if (!S || !S.running || S.demo || S.kind === "online") return;
   S.paused = force ?? !S.paused;
   const now = performance.now();

@@ -24,7 +24,7 @@ const MAPS = {
   chaos: { name: "Chaos (random rocks)", size: 22, rocks: "random" },
 };
 
-const PLAYER_KINDS = { solo: "Solo", local2: "2P", bots: "Bots", online: "Online" };
+const PLAYER_KINDS = { solo: "Solo", local2: "2P", bots: "Bots", online: "Online", arena: "Arena" };
 
 const MODES = {
   normal: "Normal",
@@ -84,4 +84,7 @@ const ACHIEVEMENTS = [
   ["drip", "Drip check (play with a hat)", (s) => data.custom.hat !== "none" && s.score >= 1],
   ["winner", "Winner winner (win a multiplayer game)", (s) => s.won],
   ["slayer", "Bot slayer (beat 3 bots)", (s) => s.won && s.kind === "bots" && s.count >= 4],
+  // Arena achievements (ids start with "arena"; only Arena games check them)
+  ["arena100", "Arena giant (length 100 in Arena)", (s) => s.arenaLen >= 100],
+  ["arenaKills", "Snake eater (3 takedowns in one Arena game)", (s) => s.arenaKills >= 3],
 ];

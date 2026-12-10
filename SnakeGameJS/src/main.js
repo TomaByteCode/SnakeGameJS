@@ -8,7 +8,8 @@ function startGame() {
     return;
   }
   document.body.classList.add("playing");
-  newGame();
+  if (data.last.players === "arena") arenaStart();
+  else newGame();
   window.scrollTo(0, 0);
   $("#startBtn").blur();
 }
@@ -20,7 +21,11 @@ function toMenu() {
     else leaveRoom();
   }
   document.body.classList.remove("playing");
-  newGame(true);
+  if (data.last.players === "arena") arenaStart(true);
+  else {
+    arenaStop();
+    newGame(true);
+  }
 }
 
 function toggleView() {
@@ -39,6 +44,11 @@ function refreshAll() {
 
 // Moves the game forward on time and draws every frame.
 function frame(now) {
+  if (A) {
+    arenaFrame(now);
+    requestAnimationFrame(frame);
+    return;
+  }
   if (S && S.running && !S.paused && !S.remote) {
     if (now - S.lastStep > delay() * 4) S.lastStep = now - delay();
     let steps = 0;
@@ -58,4 +68,5 @@ refreshAll();
 if (!document.fullscreenEnabled) $("#fsBtn").hidden = true;
 matchMedia("(pointer: coarse)").addEventListener?.("change", applyCustom);
 newGame(true);
+syncMenuDemo();
 requestAnimationFrame(frame);

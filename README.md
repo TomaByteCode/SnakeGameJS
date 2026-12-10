@@ -8,13 +8,16 @@ A Snake game built with plain JavaScript, HTML and CSS, with 2D and 3D views, mu
 
 ![SnakeGameJS in 3D view](screenshots/game-3d.png)
 
+![SnakeGameJS Arena mode, a big open world with bots](screenshots/arena.png)
+
 ## Features
 
+- **Arena mode.** A huge round open world with 18 bots. Your snake moves freely toward your mouse or finger, boosting makes it fast but costs length, and glowing dots make it grow. Snakes that crash into another snake's body turn into food. It has a live leaderboard and a mini map.
 - **2D and 3D views.** Switch with the 2D/3D button or the V key. In 3D you can tilt and spin the camera, or let it orbit.
 - **Gameplay.** 6 speeds, 6 maps (Classic, Compact, Pillars, Portal, Maze, Chaos), 4 modes (Normal, Zen, Chill, Banana), power-ups (⭐ 🐢 👻 ✂️ 💣), combos up to x10, and a new level every 5 bites.
-- **Multiplayer.** Solo, 2P on one device, 1–3 bots, or online rooms for up to 4 players. The last snake alive wins +10 coins.
+- **Multiplayer.** Solo, 2P on one device, 1–3 bots, online rooms for up to 4 players, or the Arena. The last snake alive wins +10 coins.
 - **Customization.** Snake name, colors, patterns, eyes, hats, trails, food, floor, board theme, accent color, d-pad size and effects.
-- **Progress.** Coins, a shop with 9 skins and 7 board themes, 14 achievements and lifetime stats, all saved in the browser.
+- **Progress.** Coins, a shop with 9 skins and 7 board themes, 16 achievements and lifetime stats, all saved in the browser.
 - **Leaderboard.** A local top 10 for each speed, map and mode, plus an optional global board.
 - **Mobile.** D-pad, swipe or tap to turn, vibration, fullscreen, and auto-pause when you leave the app.
 - **Demo snake.** In the menu, a bot plays with your current look so you can see your changes live.
@@ -28,6 +31,8 @@ A Snake game built with plain JavaScript, HTML and CSS, with 2D and 3D views, mu
 | Restart | R |
 | Switch 2D / 3D | V |
 | Menu | Esc |
+
+In the Arena, steer with the mouse (or the arrow keys or A/D), and hold the mouse button, Space or the up arrow to boost. On phones, drag to steer, and hold ⚡ or use a second finger to boost.
 
 In 2P mode, player 1 uses WASD and player 2 uses the arrow keys. On phones, swipe, use the d-pad or tap the left or right half of the board.
 
@@ -48,6 +53,7 @@ The game is in the `SnakeGameJS/` folder. The scripts are loaded in order at the
 - `src/sound.js`: sound effects
 - `src/game.js`: game rules (movement, food, power-ups, game over)
 - `src/ai.js`: the bot for the menu demo and Bots mode
+- `src/arena.js`: Arena mode (open world, free movement, bots, its own drawing and controls)
 - `src/net.js`: online rooms (PeerJS)
 - `src/leaderboard.js` and `src/leaderboard-config.js`: local and global leaderboards
 - `src/render.js`, `src/render2d.js`, `src/render3d.js`: drawing (shared code, 2D view, 3D view)

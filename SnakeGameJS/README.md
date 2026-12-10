@@ -4,13 +4,14 @@ Open `index.html` in a browser. No server needed. Works on phones too.
 
 ## Features
 
+- **Arena mode.** A big round open world with 18 bots. Steer toward the mouse or your finger, boost (costs length), eat glowing dots to grow, make others crash into your body. Live leaderboard and mini map.
 - **2D and 3D views.** Switch any time with the 2D/3D button or the V key. In 3D you can tilt and spin the camera, or let it orbit.
 - **Mobile.** D-pad, swipe, or tap left/right to turn. Vibration, fullscreen, auto-pause when you leave the app.
 - **Customize tab.** Snake name, custom body and head colors, patterns, eyes (cute, angry, shades, sleepy), hats, trails, food type, floor style, board theme, accent color, d-pad size, effects on/off.
 - **Multiplayer.** Pick Solo, 2P (two players on one device: WASD vs arrows, or two d-pads on a phone/tablet), Bots (1–3 AI snakes), or Online (create a room, share the code or invite link, up to 4 players). Crash into anyone and you're out, dead snakes turn into food, last snake alive wins +10 coins.
 - **Leaderboard.** A Ranks tab with a top 10 per speed, map and mode, saved on this device, plus an optional global board (see below).
 - **Gameplay.** 6 speeds, 6 maps, 4 modes (Normal, Zen, Chill, Banana), power-ups (⭐ 🐢 👻 ✂️ 💣), combos, levels.
-- **Progress.** Coins, a shop with 9 skins and 7 board themes, 14 achievements, lifetime stats. Everything is saved in the browser.
+- **Progress.** Coins, a shop with 9 skins and 7 board themes, 16 achievements, lifetime stats. Everything is saved in the browser.
 - **Demo snake.** In the menu, a bot plays with your current look so you can see customization live.
 
 ## Files
@@ -24,6 +25,7 @@ Open `index.html` in a browser. No server needed. Works on phones too.
 - `src/sound.js` – sound effects
 - `src/game.js` – game rules: movement, food, power-ups, game over
 - `src/ai.js` – the bot for the menu demo and Bots mode
+- `src/arena.js` – Arena mode: open world, free movement, bots, drawing and controls
 - `src/net.js` – online rooms
 - `src/leaderboard.js` – local and global leaderboards
 - `src/leaderboard-config.js` – where to paste your Supabase settings

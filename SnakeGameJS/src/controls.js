@@ -17,6 +17,7 @@ function screenToGrid(name) {
 
 addEventListener("keydown", (e) => {
   if (e.target.matches("input, select")) return;
+  if (arenaKey(e, true)) return;
   if (!isPlaying()) {
     if (e.code === "Enter" && !e.target.matches("button")) {
       e.preventDefault();
@@ -128,5 +129,6 @@ $("#fsBtn").addEventListener("click", () => {
 
 // Pause when the page is hidden, like switching apps on a phone.
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && S && S.running && !S.paused && !S.demo && S.kind !== "online") togglePause(true);
+  if (document.hidden && A) arenaPause(true);
+  else if (document.hidden && S && S.running && !S.paused && !S.demo && S.kind !== "online") togglePause(true);
 });

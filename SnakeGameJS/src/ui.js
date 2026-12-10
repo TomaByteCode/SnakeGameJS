@@ -88,6 +88,7 @@ function renderTrophies() {
     ["Food eaten", data.stats.apples],
     ["Multiplayer wins", data.stats.wins || 0],
     ["Best score", Math.max(0, ...Object.values(data.high))],
+    ["Arena best length", data.arenaBest || 0],
     ["Coins", data.coins],
   ];
   $("#lifeStats").innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");

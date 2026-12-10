@@ -38,6 +38,7 @@
     <div class="stage" id="frame">
       <canvas id="board" aria-label="Snake game board"></canvas>
       <div class="demo-tag menu-only">DEMO · your snake, live</div>
+      <button id="boostBtn" class="boost-btn" aria-label="Boost">⚡</button>
       <div id="overlay" hidden>
         <h2 id="ovTitle"></h2>
         <p id="ovText"></p>
@@ -72,8 +73,9 @@
 
     <section data-panel="play">
       <div class="field"><span>Players</span>
-        <div class="seg" id="playersSeg"><button data-v="solo">🐍 Solo</button><button data-v="local2">👥 2P</button><button data-v="bots">🤖 Bots</button><button data-v="online">🌐 Online</button></div>
+        <div class="seg" id="playersSeg"><button data-v="solo">🐍 Solo</button><button data-v="local2">👥 2P</button><button data-v="bots">🤖 Bots</button><button data-v="online">🌐 Online</button><button data-v="arena">🌀 Arena</button></div>
       </div>
+      <p class="muted only-arena tight-top">A huge open world full of bots. Steer with your mouse or finger, hold click, Space or ⚡ to boost (it costs length). Eat glowing dots to grow, and make other snakes crash into your body. They turn into food.</p>
       <p class="muted only-local2 tight-top">Same device. Player 1: WASD · Player 2: arrow keys. On touch screens each player gets a d-pad and swipes on their half of the board.</p>
       <label class="field only-bots"><span>How many bots</span>
         <select id="botCount"><option value="1">1 bot</option><option value="2">2 bots</option><option value="3">3 bots</option></select>
@@ -91,10 +93,10 @@
         <p id="netStatus" class="muted" role="status"></p>
       </div>
       <p class="muted only-multi tight-top">Crash into anyone and you're out. Dead snakes turn into food lol. Last snake alive wins +10 🪙.</p>
-      <label class="field"><span>Speed</span><select id="difficulty"></select></label>
-      <label class="field"><span>Map</span><select id="map"></select></label>
+      <label class="field not-arena"><span>Speed</span><select id="difficulty"></select></label>
+      <label class="field not-arena"><span>Map</span><select id="map"></select></label>
       <label class="field only-solo"><span>Mode</span><select id="mode"></select></label>
-      <div class="field"><span>View</span>
+      <div class="field not-arena"><span>View</span>
         <div class="seg" data-seg="view"><button data-v="2d">🟩 2D</button><button data-v="3d">🧊 3D</button></div>
       </div>
       <button id="startBtn" class="primary big">▶ Play</button>
@@ -210,6 +212,7 @@
 <script src="src/sound.js"></script>
 <script src="src/game.js"></script>
 <script src="src/ai.js"></script>
+<script src="src/arena.js"></script>
 <script src="src/net.js"></script>
 <script src="src/render.js"></script>
 <script src="src/render2d.js"></script>
